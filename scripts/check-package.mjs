@@ -13,6 +13,7 @@ import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import {chromium,firefox,webkit} from 'playwright';
 import {VERSION as installedCoreVersion} from 'runetree';
+import {CORE_VERSION,CORE_INTEGRITY,integrity} from './release-artifact.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const parent=path.join(root,'tmp/package-qualification');await mkdir(parent,{recursive:true});
@@ -31,8 +32,17 @@ const archive=path.join(work,packed.filename);
 const requireFromRoot=createRequire(path.join(root,'package.json'));
 const coreDirectory=await realpath(path.dirname(requireFromRoot.resolve('runetree/package.json')));
 const coreManifest=JSON.parse(await readFile(path.join(coreDirectory,'package.json'),'utf8'));
-const [corePacked]=JSON.parse(run(process.execPath,[process.env.npm_execpath,'pack','--ignore-scripts','--json','--pack-destination',work],coreDirectory));
-const coreArchive=path.join(work,corePacked.filename);
+assert.equal(manifest.peerDependencies.runetree,CORE_VERSION);
+assert.equal(manifest.devDependencies.runetree,CORE_VERSION);
+assert.equal(coreManifest.version,CORE_VERSION);
+assert.equal(installedCoreVersion,CORE_VERSION);
+// Consume the original published bytes, never a sibling checkout or a repacked installation.
+const coreResponse=await fetch(`https://registry.npmjs.org/runetree/-/runetree-${CORE_VERSION}.tgz`,{signal:AbortSignal.timeout(30000)});
+assert.ok(coreResponse.ok,`Core download failed: ${coreResponse.status}`);
+const coreBytes=Buffer.from(await coreResponse.arrayBuffer());
+assert.equal(integrity(coreBytes),CORE_INTEGRITY,'Published core integrity mismatch');
+const coreArchive=path.join(work,`runetree-${CORE_VERSION}.tgz`);
+await writeFile(coreArchive,coreBytes);
 const packedPaths=new Set(packed.files.map(file=>file.path));
 for(const entry of Object.values(manifest.exports)){
  for(const target of typeof entry==='string'?[entry]:Object.values(entry)){
@@ -50,17 +60,9 @@ for(const file of packedPaths){
  }
 }
 await writeFile(path.join(consumer,'package.json'),JSON.stringify({type:'module',private:true}));
-// Real npm installs, with peer validation enabled and no registry access. Explicit tarballs
-// keep the local core exception while avoiding symlinks back into the development checkout.
+// Registry core bytes and the utils archive are installed offline with strict peer resolution.
 const installFlags=['--ignore-scripts','--offline','--no-audit','--no-fund','--package-lock=false','--legacy-peer-deps=false','--strict-peer-deps=true','--omit=optional','--install-links=true'];
-let coreInstall=coreArchive;
-if(manifest.peerDependencies.runetree.startsWith('file:')){
- // Reproduce the explicitly retained local peer locator, inside the isolated fixture.
- coreInstall=path.resolve(consumer,manifest.peerDependencies.runetree.slice(5));
- assert.ok(coreInstall.startsWith(consumerRoot+path.sep),'Local core fixture must stay inside the qualification directory');
- await mkdir(coreInstall,{recursive:true});run('tar',['-xf',coreArchive,'-C',coreInstall,'--strip-components=1']);
-}
-run(process.execPath,[process.env.npm_execpath,'install',...installFlags,coreInstall===coreArchive?coreArchive:path.relative(consumer,coreInstall),archive]);
+run(process.execPath,[process.env.npm_execpath,'install',...installFlags,coreArchive,archive]);
 for(const name of ['runetree','runetree-utils']){
  const installed=path.join(consumer,'node_modules',name);
  assert.equal(await realpath(installed),installed,`${name} must be installed as package files, not a development symlink`);
@@ -173,5 +175,5 @@ const result=await convertJsonSchemaToRuneSet({type:'object',properties:{title:{
 run(process.execPath,['optional.mjs']);
 await writeFile(path.join(consumer,'consumer.mts'),typeCode+`\nimport {createRuneTreeContext} from 'runetree-utils/react';\nimport {convertJsonSchemaToRuneSet} from 'runetree-utils/conversion/json-schema';\nvoid [createRuneTreeContext,convertJsonSchemaToRuneSet];`);
 run(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'-p',path.join(consumer,'tsconfig.json')]);
-const report={package:manifest.name,archive,sha256:createHash('sha256').update(await readFile(archive)).digest('hex'),core:{archive:coreArchive,packageVersion:coreManifest.version,runtimeVersion:installedCoreVersion,sha256:createHash('sha256').update(await readFile(coreArchive)).digest('hex')},consumer,installation:'npm offline tarball installs with strict peer resolution',runtime,declarations:'passed without optional peers, then all entries',browser:browsers,entryBundleBytes:sizes,clientDirectives:'preserved',license:'Apache-2.0',optionalEntries:'passed'};
+const report={package:manifest.name,version:manifest.version,commit:process.env.GITHUB_SHA??null,node:process.version,platform:process.platform+'-'+process.arch,integrity:integrity(await readFile(archive)),archive,sha256:createHash('sha256').update(await readFile(archive)).digest('hex'),core:{archive:coreArchive,integrity:CORE_INTEGRITY,packageVersion:coreManifest.version,runtimeVersion:installedCoreVersion,sha256:createHash('sha256').update(await readFile(coreArchive)).digest('hex')},consumer,installation:'npm offline tarball installs with strict peer resolution',runtime,declarations:'passed without optional peers, then all entries',browser:browsers,entryBundleBytes:sizes,clientDirectives:'preserved',license:'Apache-2.0',optionalEntries:'passed'};
 await writeFile(path.join(parent,'report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));

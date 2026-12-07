@@ -1,0 +1,83 @@
+// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-License-Identifier: Apache-2.0
+// Local artifact handoff and verification only. Never builds, tags or publishes.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+export const CORE_VERSION='0.9.4-alpha.1';
+export const CORE_INTEGRITY='sha512-9ys3GIe9VrXa3MmbLKX36ppWmevckinbEKF9r9JNq8v09WA4g5hQfaTcYCrzR/hCnQYEePvk/CssqCQ2HPzD4A==';
+export const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
+export const integrity=bytes=>'sha512-'+createHash('sha512').update(bytes).digest('base64');
+const json=async file=>JSON.parse(await readFile(file,'utf8'));
+
+export function validateArtifact(identity,bytes,report){
+ assert.equal(identity.name,'runetree-utils');
+ assert.equal(identity.archive,'package.tgz');
+ assert.match(identity.version,/^0\.9\.4-alpha\.[1-9]\d*$/);
+ assert.equal(sha256(bytes),identity.sha256,'Archive digest mismatch');
+ assert.equal(integrity(bytes),identity.integrity,'Archive integrity mismatch');
+ assert.equal(report.sha256,identity.sha256,'Report/archive mismatch');
+ assert.equal(report.integrity,identity.integrity);
+ assert.equal(report.version,identity.version);
+ assert.equal(report.package,identity.name);
+ assert.equal(report.commit,identity.commit,'Report/source mismatch');
+ assert.equal(report.core.packageVersion,CORE_VERSION);
+ assert.equal(report.core.runtimeVersion,CORE_VERSION);
+ assert.equal(report.core.integrity,CORE_INTEGRITY,'Wrong published core archive');
+ assert.equal(report.runtime.core,CORE_VERSION);
+ assert.equal(report.runtime.optionalPeersAbsent,true);
+ assert.deepEqual([...report.runtime.neutralEntries].sort(),['runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'].sort());
+ assert.equal(report.declarations,'passed without optional peers, then all entries');
+ assert.equal(report.optionalEntries,'passed');
+ assert.equal(report.clientDirectives,'preserved');
+ assert.equal(report.license,'Apache-2.0');
+ assert.deepEqual(report.browser.map(row=>row.name).sort(),['chromium','firefox','webkit']);
+ assert.ok(report.browser.every(row=>row.passed===true),'Browser qualification failed');
+}
+
+export function validateRelease(identity,bytes,report,manifest,{version,commit,repositoryPrivate}){
+ validateArtifact(identity,bytes,report);
+ assert.equal(repositoryPrivate,'false','Publication requires a public repository');
+ assert.ok(commit,'Missing workflow commit');
+ assert.equal(identity.commit,commit,'Wrong release commit');
+ assert.equal(identity.version,version,'Wrong release version');
+ assert.equal(manifest.name,identity.name);
+ assert.equal(manifest.version,version);
+ assert.equal(typeof manifest.repository==='string'?manifest.repository:manifest.repository?.url,'https://github.com/runetree/runetree-ts-utils');
+ for(const group of ['dependencies','peerDependencies','devDependencies']){
+  for(const spec of Object.values(manifest[group]??{}))assert.ok(!/^(file:|link:|workspace:)/.test(spec),'Local dependency in package');
+ }
+ assert.equal(manifest.peerDependencies.runetree,CORE_VERSION);
+ assert.equal(manifest.devDependencies.runetree,CORE_VERSION);
+ assert.equal(manifest.publishConfig.tag,'alpha');
+ assert.equal(manifest.publishConfig.access,'public');
+ assert.equal(manifest.publishConfig.registry,'https://registry.npmjs.org/');
+ assert.equal(report.platform,'linux-x64','Publish the Linux-qualified archive');
+ assert.match(report.node,/^v24\./,'Publish the Node 24-qualified archive');
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
+ const [command,input,output]=process.argv.slice(2);
+ if(command==='export'){
+  assert.ok(input&&output,'Usage: release-artifact.mjs export REPORT OUT');
+  const report=await json(input),bytes=await readFile(report.archive);
+  const identity={name:report.package,version:report.version,archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:report.commit};
+  validateArtifact(identity,bytes,report);
+  await mkdir(output,{recursive:true});
+  await writeFile(path.join(output,'package.tgz'),bytes);
+  await writeFile(path.join(output,'identity.json'),JSON.stringify(identity,null,2)+'\n');
+  await writeFile(path.join(output,'qualification.json'),JSON.stringify(report,null,2)+'\n');
+  console.log(JSON.stringify(identity,null,2));
+ }else if(command==='verify'){
+  assert.ok(input&&!output,'Usage: release-artifact.mjs verify ARTIFACT');
+  const identity=await json(path.join(input,'identity.json')),bytes=await readFile(path.join(input,'package.tgz')),report=await json(path.join(input,'qualification.json'));
+  const packed=spawnSync('tar',['-xOf',path.resolve(input,'package.tgz'),'package/package.json'],{encoding:'utf8',timeout:30000,windowsHide:true});
+  assert.ifError(packed.error);assert.equal(packed.status,0,packed.stderr);
+  validateRelease(identity,bytes,report,JSON.parse(packed.stdout),{version:process.env.RELEASE_VERSION,commit:process.env.GITHUB_SHA,repositoryPrivate:process.env.REPOSITORY_PRIVATE});
+  console.log(JSON.stringify({...identity,published:false},null,2));
+ }else throw new Error('Usage: release-artifact.mjs export REPORT OUT | verify ARTIFACT');
+}

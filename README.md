@@ -4,15 +4,15 @@
 
 RuneTree owns schema validation, data validation, and tree mutations. This package adds helpers around those APIs. A **RuneSet** describes available node types (**runes**), their fields, and their relationships. A tree contains instances of those types; **RTJ** is their JSON representation.
 
->The [RTJ v1 file contract](https://github.com/runetree/public-schemas/blob/main/spec/rtj/v1/specification.md) is frozen locally as `rtj-v1-2026-12-07`. Core and utility APIs remain alpha; the freeze does not publish either package or establish independent-language interoperability. GitHub and npm publication remain separate steps.
+>The [RTJ v1 file contract](https://github.com/runetree/public-schemas/blob/main/spec/rtj/v1/specification.md) is published and frozen as `rtj-v1-2026-12-07`. Core and utility APIs remain alpha; the freeze does not publish either package or establish independent-language interoperability. GitHub and npm publication remain separate steps.
 
 ## Install and import
 
 ```sh
-npm install runetree runetree-utils
+npm install runetree@0.9.4-alpha.1 runetree-utils@0.9.4-alpha.1
 ```
 
-The library is ESM-only and declares Node.js 22.13 or later. Its entry points can also be bundled for browsers. The definition format retains its core 0.9.3 baseline. Current qualification uses the installed local core, including its readable-error rule catalog; the package report records the exact core package and runtime versions.
+The library is ESM-only and declares Node.js 22.13 or later. Its entry points can also be bundled for browsers. The definition format retains its core 0.9.3 baseline. Qualification uses the published `runetree@0.9.4-alpha.1`, including its readable-error rule catalog; the package report records the exact core package and runtime versions.
 
 Import the entry you need. There is no root `runetree-utils` entry.
 
@@ -68,7 +68,7 @@ npm run verify
 npm run test:package
 ```
 
-Use pnpm 12.18.0 with `pnpm install --frozen-lockfile` to install development dependencies. The local core must be built before installation or refreshed afterward; the sibling dependency path supports the unpublished core.
+Use pnpm 12.18.0 with `pnpm install --frozen-lockfile` to install development dependencies. Core is installed from npm at the exact supported alpha version; no sibling checkout or core build is required.
 
 `verify` runs type checking, lint, tests, a build, and the pack lifecycle checks. `test:package` builds and qualifies a real npm consumer without optional peers, then with React and Ajv, and runs browser checks. See [Publishing readiness](docs/publishing.md) for setup, generated contracts, and release gates.
 

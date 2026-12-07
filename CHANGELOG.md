@@ -6,9 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Replace local `file:../runetree-ts` peer/dev dependency with the published `runetree` package before npm publication.
+- Pinned peer and development dependencies to published `runetree@0.9.4-alpha.1`; removed sibling-core builds from CI.
+- Added manual qualification and npm alpha release workflows that preserve the qualified archive.
 
-## [0.9.4-alpha.1] - 2026-12-06
+## Initial alpha candidate: 0.9.4-alpha.1 (not yet published)
 
 ### Added
 - `runetree-utils/errors`: human-readable formatting (`formatRuneTreeError`, `explainRuneTreeError`, `describeRule`, `ruleDocsUrl`, `defaultDocsBaseUrl`, `RULE_MESSAGES`) covering core's `error-rules.json` catalog.

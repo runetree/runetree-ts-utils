@@ -2,11 +2,7 @@ name: CI
 
 on:
   workflow_dispatch:
-    inputs:
-      core_ref:
-        description: "Optional runetree/runetree-ts ref (branch, tag, or commit) to test against"
-        required: false
-        type: string
+  workflow_call:
 
 permissions:
   contents: read
@@ -19,82 +15,50 @@ jobs:
   qualify:
     name: Qualify (${{ matrix.os }}, Node ${{ matrix.node-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node-version: ["22.13.0", "24"]
+        node-version: ['22.13.0', '24']
     steps:
-      - name: Checkout runetree-ts-utils
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          path: runetree-ts-utils
           persist-credentials: false
-
-      - name: Checkout adjacent runetree-ts core
-        uses: actions/checkout@v4
-        with:
-          repository: runetree/runetree-ts
-          ref: ${{ inputs.core_ref || vars.RUNETREE_CORE_REF || 'main' }}
-          token: ${{ secrets.RUNETREE_CORE_READ_TOKEN || github.token }}
-          path: runetree-ts
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.18.0
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node-version }}
-          cache: pnpm
-          cache-dependency-path: |
-            runetree-ts/pnpm-lock.yaml
-            runetree-ts-utils/pnpm-lock.yaml
-
-      - name: Log toolchain versions and core commit
-        shell: bash
-        run: |
-          echo "node: $(node --version)"
-          echo "npm: $(npm --version)"
-          echo "pnpm: $(pnpm --version)"
-          echo "runetree-ts HEAD: $(git -C runetree-ts rev-parse HEAD)"
-
-      - name: Install and build runetree-ts core
-        working-directory: runetree-ts
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm run build
-
-      - name: Install runetree-ts-utils dependencies
-        working-directory: runetree-ts-utils
-        run: pnpm install --frozen-lockfile
-
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+      - name: Install registry dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Log published core identity
+        run: node --input-type=module -e "import {VERSION} from 'runetree'; console.log({node:process.version,core:VERSION});"
       - name: Install Playwright browsers (Linux)
         if: runner.os == 'Linux'
-        working-directory: runetree-ts-utils
         run: pnpm exec playwright install --with-deps chromium firefox webkit
-
       - name: Install Playwright browsers (Windows)
         if: runner.os != 'Linux'
-        working-directory: runetree-ts-utils
         run: pnpm exec playwright install chromium firefox webkit
-
-      - name: Run verify (typecheck, lint, test, build, test:pack)
-        working-directory: runetree-ts-utils
+      - name: Verify contracts, types, lint, tests, build and pack lifecycle
         run: npm run verify
-
-      - name: Run full package qualification
-        working-directory: runetree-ts-utils
+      - name: Qualify the package against published core
         run: npm run test:package
-
-      - name: Upload package qualification artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Export the exact qualified archive
+        run: node scripts/release-artifact.mjs export tmp/package-qualification/report.json tmp/ci/package
+      - uses: actions/upload-artifact@v6
         with:
-          name: package-qualification-${{ matrix.os }}-node-${{ matrix.node-version }}
-          path: runetree-ts-utils/tmp/package-qualification/
+          name: utils-package-${{ matrix.os }}-node-${{ matrix.node-version }}
+          path: tmp/ci/package/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Retain diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: utils-diagnostics-${{ matrix.os }}-node-${{ matrix.node-version }}
+          path: tmp/package-qualification/report.json
           retention-days: 14
           if-no-files-found: ignore

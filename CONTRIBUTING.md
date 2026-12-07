@@ -12,7 +12,7 @@ corepack enable
 pnpm install --frozen-lockfile
 ```
 
-See [docs/publishing.md](docs/publishing.md) for local sibling `runetree-ts` core setup, contract regeneration, and package qualification details.
+See [docs/publishing.md](docs/publishing.md) for registry core pinning, contract regeneration, and package qualification details.
 
 ## Development workflow
 

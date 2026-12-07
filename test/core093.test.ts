@@ -8,7 +8,7 @@ import {convertJsonSchemaToRuneSet} from "../src/conversion/json-schema/index.js
 import {decodeRuneSet, encodeRuneSet} from "../src/runesets/index.js";
 import {idRegistry} from "../src/runesets/contract.generated.js";
 
-// Core 0.9.3 rejects contradictory field definitions at load. Utils reports them with the source named.
+// Core rejects contradictory field definitions at load. Utils reports them with the source named.
 
 const contradictory = (): RuneSetJD => ({$id: RUNE_SET_SCHEMA, rtInfo: createInfoJD("contradictory"),
   fields: [{id: 2, key: "title", type: "str", constraint: {minLength: 5, maxLength: 3}}],
@@ -24,12 +24,9 @@ async function rejection(promise: Promise<unknown>): Promise<ContractError> {
   throw new Error("Expected a rejection.");
 }
 
-describe("core 0.9.3 adoption", () => {
-  it("supports the core 0.9.3 contract with compatible patch and prerelease builds", () => {
-    const [major, minor, patch] = VERSION.split("-")[0]!.split(".").map(Number);
-    expect(major).toBe(0);
-    expect(minor).toBe(9);
-    expect(patch).toBeGreaterThanOrEqual(3);
+describe("published core alpha adoption", () => {
+  it("uses the published initial alpha while preserving the capacity baseline", () => {
+    expect(VERSION).toBe("0.9.4-alpha.1");
     expect(idRegistry.coreLimits.version).toBe("0.9.3");
     expect(tryCreateRuneSet(contradictory()).ok).toBe(false);
   });

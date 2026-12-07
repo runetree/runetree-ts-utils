@@ -94,7 +94,7 @@
   "peerDependencies": {
     "ajv": "^8.20.0",
     "react": "^19.0.0",
-    "runetree": "file:../runetree-ts"
+    "runetree": "0.9.4-alpha.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -113,7 +113,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-test-renderer": "^19.3.1",
-    "runetree": "file:../runetree-ts",
+    "runetree": "0.9.4-alpha.1",
     "tslib": "^2.9.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
@@ -128,5 +128,10 @@
       "optional": true
     }
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "pnpm@12.18.0",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha",
+    "registry": "https://registry.npmjs.org/"
+  }
 }

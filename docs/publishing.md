@@ -1,88 +1,46 @@
-# Build and package qualification
+# Build, qualification, and npm alpha release
 
-The build uses checked-in contracts and test fixtures. The local `runetree` file dependency is intentionally retained; replace it with the intended published peer range before a public release.
+`runetree-utils@0.9.4-alpha.1` is the initial npm release candidate; it is not declared published by this document. Both peer and development dependencies pin the published **`runetree@0.9.4-alpha.1`** exactly. APIs remain alpha. The [RTJ v1 contract](https://schemas.runetree.dev/spec/rtj/v1/specification.md) is already frozen and hosted independently of these packages.
 
-The RTJ v1 file contract is frozen locally as `rtj-v1-2026-12-07` in [public-schemas](https://github.com/runetree/public-schemas); core bundles its reviewed schema bytes for offline use. APIs remain alpha and publication remains separate. The definition-vocabulary snapshots described below have a separate maintenance contract; the RTJ freeze does not transfer their ownership or qualify another artifact.
+## Registry dependencies and contracts
 
-## Install a consistent local core
+Use pnpm 12.18.0, pinned in package.json, with `pnpm install --frozen-lockfile`. No sibling checkout, core build, core ref, or private-core read token is needed. The lockfile identifies the registry core and its integrity. pnpm's release-age exception is limited to this exact newly published core version.
 
-Development installs use pnpm 12.18.0, pinned in `package.json` and the lockfile:
+The build uses the public-only snapshots in `contracts/runesets/`. `npm run contract:check` detects generated-binding drift; `npm run contract` regenerates bindings after a deliberate update. Independent digest vectors and draft documents live in `test/fixtures/runesets/`; do not regenerate independent expected hashes from the implementation. See [contract maintenance](../contracts/README.md). The registry's historical `0.9.3` capacity baseline remains provenance, not the supported npm peer range.
 
-```sh
-pnpm install --frozen-lockfile
-```
-
-Build the sibling `runetree-ts` first. Its manifest, compiled runtime, schemas, and `error-rules.json` must come from the same build. If it was rebuilt after installing this package, refresh the copied file dependency:
-
-```sh
-pnpm update runetree --offline --ignore-scripts
-```
-
-This preserves the local dependency locator. Do not manually edit `node_modules`. This repository has no npm lockfile; use pnpm for installation and the npm commands below for qualification.
-
-## Versioned contracts and fixtures
-
-`contracts/runesets/` contains the contract JSON used to generate `src/runesets/contract.generated.ts`. Tests load independent digest vectors and draft documents from `test/fixtures/runesets/`. No build or test reads an undocumented sibling schema directory.
-
-- `npm run contract:check` checks generated bindings without changing them.
-- `npm run contract` regenerates bindings after a deliberate snapshot update.
-- `npm run resources` regenerates draft fixture documents from a successful build.
-
-See [contract maintenance](../contracts/README.md) for provenance and update policy. Independent expected digest vectors must not be regenerated from the implementation under test.
-
-The definition registry's 0.9.3 version records the format/capacity baseline. Compatibility checks allow patch/prerelease labels within the 0.9 line, verify core capacities, and test actual behavior. The packed consumer must expose the same runtime version as the installed development core.
-
-## Release gates
+## Local release gates
 
 ```sh
 npm run verify
 npm run test:package
 ```
 
-`verify` runs type checking, lint, all tests, a build, and `test:pack`. The build checks contract drift before cleaning output, then emits JavaScript and declarations.
+`verify` checks types, lint, non-corpus tests, builds, and exercises the npm pack lifecycle, including stale-output cleanup and contract-drift rejection. `test:package` builds and qualifies a tarball using isolated npm consumers with strict peer resolution, first without optional peers and then with React and Ajv. It fetches the original published core tarball and checks its pinned SHA-512 integrity; it never repacks a local core installation. Consumer installation then uses offline tarballs.
 
-`test:pack` uses an isolated source copy to exercise the real npm pack lifecycle. It verifies current exports and documentation are packed, stale compiled files are removed, and contract drift prevents an artifact from being produced or replaced.
+Qualification covers neutral exports, generated TypeScript, declarations, current error-rule catalog coverage, optional-peer isolation, browser bundles, Chromium/Firefox/WebKit runtime checks, React SSR, JSON Schema import, licenses and client directives. Install browser binaries with `pnpm exec playwright install chromium firefox webkit`; Linux additionally needs their system dependencies. The report and archives are retained under `tmp/package-qualification/`. These checks do not run corpus suites or establish independent-language interoperability.
 
-The `prepack` lifecycle runs a build for ordinary `npm pack` and `npm publish`. The `prepublishOnly` gate runs full verification and package qualification. Deliberately bypassing npm lifecycle scripts also bypasses those gates.
+`prepack` builds normally; `prepublishOnly` runs the full local gates when publishing from a source directory. Publication of an already-qualified tarball deliberately uses `--ignore-scripts` so it does not rebuild or replace those bytes.
 
-The package includes `dist`, `src`, `docs`, `examples`, README, and license files. Package checks require every declared runtime and declaration export target to exist in the tarball.
+## Hosted qualification
 
-## What package qualification exercises
+`CI` (`.github/workflows/ci.yml`) accepts manual dispatch and calls from the release workflow. Each matrix job installs the registry-pinned core and independently builds and qualifies utils on Linux and Windows with Node 22.13.0 and Node 24. These jobs qualify their own archives; they do not claim every target tested the same byte-identical archive.
 
-`test:package` packs this library and the installed core, records their SHA-256 hashes, and creates an isolated consumer outside the checkout. It uses real offline npm installs with strict peer resolution enabled, first without optional peers and then with React, Ajv, and their installed dependencies.
+Each successful job exports its tested package as `package.tgz`, `identity.json`, and `qualification.json`. Artifact names are `utils-package-<os>-node-<node>`; diagnostics are retained separately. The package identity records its version, SHA-256, SHA-512, and source commit, while the report identifies the published core, host, browsers and consumer checks. Retain release evidence beyond GitHub's 14-day artifact retention.
 
-For the retained `file:` core peer, it recreates the relative directory locator inside the temporary fixture from the core tarball and installs with `--install-links=true`. The tested installation contains copied package files rather than development symlinks. No peer version in the library manifest is rewritten and no fixed artifact hash is assumed.
+## Manual release workflow
 
-Checks cover:
+`npm alpha release` (`.github/workflows/release.yml`) runs all CI matrix jobs first. On main in `runetree/runetree-ts-utils`, it downloads **`utils-package-ubuntu-latest-node-24`**, validates the qualified archive and report, and previews that exact tarball with `npm publish --dry-run`. The verifier accepts the repository object produced by package managers and checks its URL. Actual publishing requires the explicit `publish` input, which defaults to false, and a public repository.
 
-- Neutral entry imports and declarations without React or Ajv, including the error-formatting entry.
-- Export boundaries, generated TypeScript, and current core error-rule catalog coverage.
-- Browser bundles without optional peer leaks.
-- Chromium, Firefox, and WebKit runtime smoke checks.
-- React SSR, JSON Schema import, declarations with optional peers, license headers, and preserved React client directives.
+The publication job does not install library dependencies or rebuild. It publishes the same Linux/Node 24-qualified tarball with explicit `alpha`, public access, and provenance. It uses Node 24 and npm 11.21.0. There are no push/tag-triggered publications, automatic Git tags, or npm-token fallback. The obsolete tag-triggered workflow template has been removed.
 
-Install Playwright's browser binaries before full qualification:
+## First publication and account setup
 
-```sh
-npm exec playwright install chromium firefox webkit
-```
+1. Make the utils source repository public when its content is ready. Create/configure the GitHub `npm` environment, including desired reviewers and main-branch restrictions.
+2. Run **npm alpha release** on main with version `0.9.4-alpha.1` and **publish unchecked**. Require the entire run, including the release preview, to succeed before publication.
+3. If the npm package does not exist under your ownership, first-package creation needs an authenticated npm account with 2FA. Use the qualified package from that successful run, verify its identity and both checksums, and publish that tarball with explicit `--ignore-scripts --tag alpha --access public`. Do not run npm init again, publish a dummy release, or create/move a release tag before confirming the qualified commit. Local bootstrap publishing does not supply GitHub OIDC provenance. A matching ZIP verification helper can be prepared when the actual successful artifact is available; do not assume an extraction directory name.
+4. Independently verify the exact registry version, downloaded archive integrity, dist-tags, and a clean installation with `runetree@0.9.4-alpha.1`. Inspect both alpha and latest: an explicit alpha tag does not guarantee latest is absent on first publication.
+5. Create the release tag at the published artifact's source commit only after qualification, as a separate deliberate action. Published versions cannot be reused, and their tags should not move.
 
-Linux CI also needs Playwright's system dependencies. Qualification does not download packages from the registry; its optional-peer tarballs come from the installed development versions. The report and tarballs are written under `tmp/package-qualification/`; the latest report is `report.json`. Failures stop the command.
+After bootstrap, configure npm trusted publishing for owner `runetree`, repository `runetree-ts-utils`, workflow `release.yml`, environment `npm`, with direct npm publish allowed. Ensure the first successful trusted publication occurs within npm's configuration validation window. For later releases, update the package version, qualify a new commit, and explicitly dispatch publishing. The gate currently accepts `0.9.4-alpha.N`; review it before another version line. No token secret is needed.
 
-## Continuous integration
-
-The [GitHub Actions workflow](https://github.com/runetree/runetree-ts-utils/blob/main/.github/workflows/ci.yml) currently runs only on manual dispatch while hosted CI is deferred. Its matrix covers Linux and Windows with exact Node **22.13.0** (the declared minimum) and Node **24.x**.
-
-Each job checks out this repository as `runetree-ts-utils/` and `runetree/runetree-ts` as the adjacent `runetree-ts/`. It installs and builds core before the utility install, so `file:../runetree-ts` remains unchanged and includes current compiled resources. Both installs use frozen pnpm lockfiles. Jobs install Chromium, Firefox, and WebKit plus required system dependencies, then run `npm run verify` and `npm run test:package`. The logs record Node/npm/pnpm versions and the resolved core commit. Qualification reports and package tarballs are retained as artifacts for 14 days, including available evidence from failed jobs.
-
-Core defaults to `main`. Set the repository Actions variable `RUNETREE_CORE_REF` to a compatible commit or tag to pin it; the manual workflow's `core_ref` input can override that for a trial run. Ensure core's corresponding source and lockfile changes are pushed before relying on a run: CI cannot use uncommitted files in your local core checkout.
-
-If the core repository is private, add the Actions secret `RUNETREE_CORE_READ_TOKEN` with read access to that repository. Otherwise checkout uses the job token. Dispatch private-core qualification from a trusted branch. The workflow does not publish packages.
-
-## Boundaries that remain
-
-Automatic npm publishing is disabled. The future release workflow is retained as `.github/workflow-templates/release.yml.disabled`, outside the active workflow directory. Before enabling it, review published dependency ranges, the explicit alpha dist-tag, the publishing toolchain, and release gates. CI is manual-only while hosted automation is deferred. Private GitHub pushes do not trigger it.
-
-The local core locator supports the unpublished sibling core. A registry release still needs a tested published peer range. The workflow defines minimum-version and cross-platform coverage; a successful hosted run is needed to establish those results.
-
-Documented API limitations remain: search criterion precedence, code generation's recursive-graph restriction, conversion losses, and raw tree writes bypassing field filters. These changes repair build and packaging behavior; they do not change those APIs.
+See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/). Hosted success, package ownership, environment protections, and the first actual registry release remain external steps; local passing checks do not establish them.

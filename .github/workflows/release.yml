@@ -1,0 +1,59 @@
+name: npm alpha release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact alpha version from package.json
+        required: true
+        default: 0.9.4-alpha.1
+        type: string
+      publish:
+        description: Publish the qualified tarball (requires configured trusted publisher)
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-alpha-release
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: qualify
+    if: github.ref == 'refs/heads/main' && github.repository == 'runetree/runetree-ts-utils'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Install publishing CLI
+        run: npm install --global npm@11.21.0
+      - uses: actions/download-artifact@v7
+        with:
+          name: utils-package-ubuntu-latest-node-24
+          path: tmp/release/package
+      - name: Verify qualified archive and published core identity
+        run: node scripts/release-artifact.mjs verify tmp/release/package
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+      - name: Preview exact archive without rebuilding
+        run: npm publish ./tmp/release/package/package.tgz --dry-run --ignore-scripts --tag alpha --access public
+      - name: Publish exact qualified archive
+        if: inputs.publish
+        run: npm publish ./tmp/release/package/package.tgz --ignore-scripts --tag alpha --access public --provenance
