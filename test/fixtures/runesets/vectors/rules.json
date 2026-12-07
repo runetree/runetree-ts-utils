@@ -1,0 +1,270 @@
+{
+  "domain": "runetree-rules-digest-v1",
+  "cases": [
+    {
+      "id": "empty",
+      "input": {
+        "fields": [],
+        "runes": []
+      },
+      "canonical": "{\"fields\":[],\"runes\":[]}",
+      "sha256": "4b49ad614b88aabf2797e46d5b5425aeefe28ac0ea21cc5dae95cdc06f8429aa"
+    },
+    {
+      "id": "omitted-defaults",
+      "input": {
+        "fields": [
+          {
+            "id": 2,
+            "key": "title",
+            "type": "string"
+          }
+        ],
+        "runes": [
+          {
+            "id": 1,
+            "name": "note"
+          }
+        ]
+      },
+      "canonical": "{\"fields\":[{\"id\":2,\"key\":\"title\",\"required\":false,\"type\":\"str\"}],\"runes\":[{\"childIds\":[],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[],\"id\":1,\"maxCount\":0,\"minCount\":0,\"name\":\"note\",\"parentIds\":[0]}]}",
+      "sha256": "975247a9e6df0704d144d699f5d08b53d99165ecd12d07028318fbe27b3e3d70"
+    },
+    {
+      "id": "explicit-defaults",
+      "input": {
+        "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+        "version": 0,
+        "lang": "en",
+        "rtInfo": {
+          "name": "Note",
+          "uniqId": "00000000-0000-4000-8000-000000000001",
+          "created": 1,
+          "modified": 2
+        },
+        "fields": [
+          {
+            "id": 2,
+            "key": "title",
+            "type": "str",
+            "required": false,
+            "constraint": {
+              "uniqueItems": false
+            }
+          }
+        ],
+        "runes": [
+          {
+            "id": 1,
+            "name": "note",
+            "parentIds": [],
+            "childIds": [],
+            "extendIds": [],
+            "fields": [],
+            "minCount": 0,
+            "maxCount": 0,
+            "childKeys": "named",
+            "dataInfo": false,
+            "props": {}
+          }
+        ]
+      },
+      "canonical": "{\"fields\":[{\"id\":2,\"key\":\"title\",\"required\":false,\"type\":\"str\"}],\"runes\":[{\"childIds\":[],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[],\"id\":1,\"maxCount\":0,\"minCount\":0,\"name\":\"note\",\"parentIds\":[0]}]}",
+      "sha256": "975247a9e6df0704d144d699f5d08b53d99165ecd12d07028318fbe27b3e3d70"
+    },
+    {
+      "id": "reverse-declaration-order",
+      "input": {
+        "runes": [
+          {
+            "id": 3,
+            "name": "section",
+            "childIds": [
+              1
+            ]
+          },
+          {
+            "id": 1,
+            "name": "note",
+            "fields": [
+              4,
+              2
+            ],
+            "parentIds": [
+              3
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "id": 4,
+            "key": "body",
+            "type": "str"
+          },
+          {
+            "id": 2,
+            "key": "title",
+            "type": "string"
+          }
+        ]
+      },
+      "canonical": "{\"fields\":[{\"id\":2,\"key\":\"title\",\"required\":false,\"type\":\"str\"},{\"id\":4,\"key\":\"body\",\"required\":false,\"type\":\"str\"}],\"runes\":[{\"childIds\":[],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[2,4],\"id\":1,\"maxCount\":0,\"minCount\":0,\"name\":\"note\",\"parentIds\":[3]},{\"childIds\":[1],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[],\"id\":3,\"maxCount\":0,\"minCount\":0,\"name\":\"section\",\"parentIds\":[0]}]}",
+      "sha256": "bfaee51c8ff4e29751830358ca0c66cb83d26e1b8443a59af0daa666d800d487"
+    },
+    {
+      "id": "sorted-declaration-order",
+      "input": {
+        "fields": [
+          {
+            "id": 2,
+            "key": "title",
+            "type": "str"
+          },
+          {
+            "id": 4,
+            "key": "body",
+            "type": "str"
+          }
+        ],
+        "runes": [
+          {
+            "id": 1,
+            "name": "note",
+            "fields": [
+              2,
+              4
+            ],
+            "parentIds": [
+              3
+            ]
+          },
+          {
+            "id": 3,
+            "name": "section",
+            "childIds": [
+              1
+            ]
+          }
+        ]
+      },
+      "canonical": "{\"fields\":[{\"id\":2,\"key\":\"title\",\"required\":false,\"type\":\"str\"},{\"id\":4,\"key\":\"body\",\"required\":false,\"type\":\"str\"}],\"runes\":[{\"childIds\":[],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[2,4],\"id\":1,\"maxCount\":0,\"minCount\":0,\"name\":\"note\",\"parentIds\":[3]},{\"childIds\":[1],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[],\"id\":3,\"maxCount\":0,\"minCount\":0,\"name\":\"section\",\"parentIds\":[0]}]}",
+      "sha256": "bfaee51c8ff4e29751830358ca0c66cb83d26e1b8443a59af0daa666d800d487"
+    },
+    {
+      "id": "enum-one-then-two",
+      "input": {
+        "fields": [
+          {
+            "id": 2,
+            "key": "choice",
+            "type": "numb",
+            "constraint": {
+              "enum": [
+                1,
+                2
+              ]
+            }
+          }
+        ],
+        "runes": []
+      },
+      "canonical": "{\"fields\":[{\"constraint\":{\"enum\":[1,2]},\"id\":2,\"key\":\"choice\",\"required\":false,\"type\":\"numb\"}],\"runes\":[]}",
+      "sha256": "4d9520f64943185e6e0c6d3065271071e1657cccaa76f8ae1bb1c3d24f3c6d18"
+    },
+    {
+      "id": "enum-two-then-one",
+      "input": {
+        "fields": [
+          {
+            "id": 2,
+            "key": "choice",
+            "type": "numb",
+            "constraint": {
+              "enum": [
+                2,
+                1
+              ]
+            }
+          }
+        ],
+        "runes": []
+      },
+      "canonical": "{\"fields\":[{\"constraint\":{\"enum\":[2,1]},\"id\":2,\"key\":\"choice\",\"required\":false,\"type\":\"numb\"}],\"runes\":[]}",
+      "sha256": "18da9587ce9e84aa213039cd2b91b1c3b9635c92ad7f5dc31d23ea47c662bf1b"
+    },
+    {
+      "id": "enum-string-one",
+      "input": {
+        "fields": [
+          {
+            "id": 2,
+            "key": "choice",
+            "type": "str",
+            "constraint": {
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "runes": []
+      },
+      "canonical": "{\"fields\":[{\"constraint\":{\"enum\":[\"1\"]},\"id\":2,\"key\":\"choice\",\"required\":false,\"type\":\"str\"}],\"runes\":[]}",
+      "sha256": "374121771229f67a7563d9d3d8716b640759ad87238817159968bd89f131ce38"
+    },
+    {
+      "id": "const-false",
+      "input": {
+        "fields": [
+          {
+            "id": 2,
+            "key": "flag",
+            "type": "bool",
+            "constraint": {
+              "const": false
+            }
+          }
+        ],
+        "runes": []
+      },
+      "canonical": "{\"fields\":[{\"constraint\":{\"const\":false},\"id\":2,\"key\":\"flag\",\"required\":false,\"type\":\"bool\"}],\"runes\":[]}",
+      "sha256": "1041a593410122321e901ab8648db0dff70beefacdff7628ab1193c8776cee0e"
+    },
+    {
+      "id": "props-insertion-b-a",
+      "input": {
+        "fields": [],
+        "runes": [
+          {
+            "id": 1,
+            "name": "note",
+            "props": {
+              "b": 1,
+              "a": true
+            }
+          }
+        ]
+      },
+      "canonical": "{\"fields\":[],\"runes\":[{\"childIds\":[],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[],\"id\":1,\"maxCount\":0,\"minCount\":0,\"name\":\"note\",\"parentIds\":[0],\"props\":{\"a\":true,\"b\":1}}]}",
+      "sha256": "8dd17d3c1157b4903e6eaaf8cd6c7dcfe74613bf84129cd15e0fc3237596fa01"
+    },
+    {
+      "id": "props-insertion-a-b",
+      "input": {
+        "fields": [],
+        "runes": [
+          {
+            "id": 1,
+            "name": "note",
+            "props": {
+              "a": true,
+              "b": 1
+            }
+          }
+        ]
+      },
+      "canonical": "{\"fields\":[],\"runes\":[{\"childIds\":[],\"childKeys\":\"named\",\"dataInfo\":false,\"extendIds\":[],\"fields\":[],\"id\":1,\"maxCount\":0,\"minCount\":0,\"name\":\"note\",\"parentIds\":[0],\"props\":{\"a\":true,\"b\":1}}]}",
+      "sha256": "8dd17d3c1157b4903e6eaaf8cd6c7dcfe74613bf84129cd15e0fc3237596fa01"
+    }
+  ]
+}

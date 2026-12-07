@@ -1,0 +1,20 @@
+{
+  "hosting": {
+    "operative": false,
+    "origin": null,
+    "catalogPath": "/runesets/index.json",
+    "releasePath": "/runesets/{family}/{release}/"
+  },
+  "release": {
+    "first": 1,
+    "published": null
+  },
+  "families": [
+    {
+      "family": "runeset-definition",
+      "name": "RuneSet Definition",
+      "uniqId": "81c385ee-73a0-420d-899b-b229b3eaacea",
+      "purpose": "Structured RuneSet declarations, relationships, constraints, and properties"
+    }
+  ]
+}

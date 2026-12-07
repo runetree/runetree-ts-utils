@@ -1,0 +1,132 @@
+{
+  "name": "runetree-utils",
+  "version": "0.9.4-alpha.1",
+  "description": "Separated ESM RuneTree definitions, authoring, code generation, search, conversion, and React helpers.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "carver@runetree.dev",
+  "repository": "https://github.com/runetree/runetree-ts-utils",
+  "homepage": "https://github.com/runetree/runetree-ts-utils",
+  "bugs": "https://github.com/runetree/runetree-ts-utils",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    "./runesets": {
+      "types": "./dist/runesets/index.d.ts",
+      "import": "./dist/runesets/index.js",
+      "default": "./dist/runesets/index.js"
+    },
+    "./authoring": {
+      "types": "./dist/authoring/index.d.ts",
+      "import": "./dist/authoring/index.js",
+      "default": "./dist/authoring/index.js"
+    },
+    "./codegen": {
+      "types": "./dist/codegen/index.d.ts",
+      "import": "./dist/codegen/index.js",
+      "default": "./dist/codegen/index.js"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "import": "./dist/search/index.js",
+      "default": "./dist/search/index.js"
+    },
+    "./filter-facade": {
+      "types": "./dist/filter-facade/index.d.ts",
+      "import": "./dist/filter-facade/index.js",
+      "default": "./dist/filter-facade/index.js"
+    },
+    "./conversion/json": {
+      "types": "./dist/conversion/json/index.d.ts",
+      "import": "./dist/conversion/json/index.js",
+      "default": "./dist/conversion/json/index.js"
+    },
+    "./conversion/json-schema": {
+      "types": "./dist/conversion/json-schema/index.d.ts",
+      "import": "./dist/conversion/json-schema/index.js",
+      "default": "./dist/conversion/json-schema/index.js"
+    },
+    "./conversion/to-json-schema": {
+      "types": "./dist/conversion/to-json-schema/index.d.ts",
+      "import": "./dist/conversion/to-json-schema/index.js",
+      "default": "./dist/conversion/to-json-schema/index.js"
+    },
+    "./errors": {
+      "types": "./dist/errors/index.d.ts",
+      "import": "./dist/errors/index.js",
+      "default": "./dist/errors/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js",
+      "default": "./dist/react/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE",
+    "COPYRIGHT",
+    "docs",
+    "examples",
+    "contracts/README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/contracts.mjs --check && node scripts/clean.mjs && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "contract": "node scripts/contracts.mjs",
+    "contract:check": "node scripts/contracts.mjs --check",
+    "pretest:package": "npm run build",
+    "test:package": "node scripts/check-package.mjs",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:pack",
+    "clean": "node scripts/clean.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run verify && npm run test:package",
+    "resources": "node scripts/generate-resources.mjs",
+    "test:pack": "node scripts/check-pack-lifecycle.mjs"
+  },
+  "peerDependencies": {
+    "ajv": "^8.20.0",
+    "react": "^19.0.0",
+    "runetree": "file:../runetree-ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.0.1",
+    "@stylistic/eslint-plugin-ts": "^4.4.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@typescript-eslint/parser": "^8.73.0",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "eslint": "^10.15.0",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "globals": "^17.14.0",
+    "jsdom": "^27.4.0",
+    "playwright": "1.65.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-test-renderer": "^19.3.1",
+    "runetree": "file:../runetree-ts",
+    "tslib": "^2.9.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "ajv": {
+      "optional": true
+    }
+  },
+  "packageManager": "pnpm@12.18.0"
+}

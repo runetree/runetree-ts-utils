@@ -1,0 +1,51 @@
+# Contributing to `runetree-utils`
+
+Thank you for your interest in contributing to `runetree-utils`.
+
+## Prerequisites
+
+- **Node.js:** `>= 22.13`
+- **Package manager:** `pnpm@12.18.0` (matches `packageManager` in `package.json`; this repository uses `pnpm-lock.yaml` rather than an npm lockfile).
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+```
+
+See [docs/publishing.md](docs/publishing.md) for local sibling `runetree-ts` core setup, contract regeneration, and package qualification details.
+
+## Development workflow
+
+Run the full verification suite before opening a pull request:
+
+```sh
+npm run verify
+npm run test:package
+```
+
+Individual commands:
+
+- `npm run typecheck` — strict TypeScript check (`tsc -p tsconfig.json --noEmit`)
+- `npm run lint` — ESLint across `src/`
+- `npm test` — Vitest suite (`vitest run`)
+- `npm run build` — verify checked-in contracts, clean `dist/`, and compile TypeScript
+- `npm run test:pack` — verify `prepack` / tarball lifecycle
+- `npm run test:package` — full clean-consumer qualification (offline tarball install, strict peer resolution, neutral entry bundle isolation, TypeScript consumer checks, and Playwright browser smoke tests; requires `pnpm exec playwright install chromium firefox webkit`)
+
+## Repository layout and conventions
+
+- One folder per public subpath under `src/<entry>/index.ts` (no root barrel export). Shared internal code lives in `src/shared/`.
+- Relative imports inside `src/` use explicit `.js` extensions (`NodeNext` module resolution).
+- Line endings are **LF** everywhere, UTF-8, 2-space indent, final newline, no trailing whitespace.
+- Every source file must carry the Apache-2.0 SPDX header:
+  ```ts
+  // SPDX-FileCopyrightText: 2026 Will Rudolph
+  // SPDX-License-Identifier: Apache-2.0
+  ```
+- Keep neutral entries free of `react`, `ajv`, and Node-only (`node:*`) imports so they remain browser-bundleable without optional peers.
+- Do not hand-edit `dist/`, `src/runesets/contract.generated.ts` (regenerate via `npm run contract`), or `node_modules/`.
+- Every new public export needs unit tests in `test/` and corresponding documentation under `docs/`. If adding a new subpath entry, register it in `package.json` `exports`, `scripts/check-package.mjs`, `README.md`, and `docs/`.
+
+## License
+
+Contributions are licensed under [Apache-2.0](LICENSE).

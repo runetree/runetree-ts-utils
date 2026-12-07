@@ -1,0 +1,157 @@
+{
+  "$id": "https://schemas.runetree.dev/rtj/v1/runetree-schema.json",
+  "rtInfo": {
+    "created": 1701390090598,
+    "modified": 1701390090598,
+    "name": "test-file-a.json",
+    "uniqId": "76e52221-9dd0-439a-bebf-7dcff279740e"
+  },
+  "runeSet": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "lang": "en",
+    "rtInfo": {
+      "created": 1701390090598,
+      "modified": 1701390090598,
+      "name": "test-file-a",
+      "uniqId": "5b2f370c-855c-41c1-a94e-4d920677a4fc"
+    },
+    "fields": [
+      {
+        "id": 2,
+        "key": "title",
+        "type": "str",
+        "constraint": {
+          "maxLength": 63
+        },
+        "required": true
+      },
+      {
+        "id": 3,
+        "key": "htmlText",
+        "type": "str",
+        "constraint": {
+          "maxLength": 299
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "folder",
+        "fields": [
+          2,
+          3
+        ],
+        "parentIds": [
+          0,
+          1
+        ],
+        "childIds": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": 2,
+        "name": "page",
+        "fields": [
+          2,
+          3
+        ],
+        "parentIds": [
+          0,
+          1
+        ],
+        "childIds": [
+          3
+        ]
+      },
+      {
+        "id": 3,
+        "name": "article",
+        "fields": [
+          2,
+          3
+        ],
+        "parentIds": [
+          2
+        ]
+      }
+    ]
+  },
+  "data": [
+    {
+      "rune": 1,
+      "stave": "home",
+      "title": "Home",
+      "branches": [
+        {
+          "rune": 2,
+          "stave": "home_page1",
+          "title": "Home Page 1",
+          "branches": [
+            {
+              "rune": 3,
+              "stave": "article1",
+              "title": "Article 1"
+            },
+            {
+              "rune": 3,
+              "stave": "article2",
+              "title": "Article 2"
+            },
+            {
+              "rune": 3,
+              "stave": "article3",
+              "title": "Article 3"
+            }
+          ]
+        },
+        {
+          "rune": 2,
+          "stave": "home_page2",
+          "title": "Home Page 2",
+          "branches": [
+            {
+              "rune": 3,
+              "stave": "article1",
+              "title": "Article 1"
+            },
+            {
+              "rune": 3,
+              "stave": "article2",
+              "title": "Article 2"
+            },
+            {
+              "rune": 3,
+              "stave": "article3",
+              "title": "Article 3"
+            }
+          ]
+        },
+        {
+          "rune": 2,
+          "stave": "home_page3",
+          "title": "Home Page 3",
+          "branches": [
+            {
+              "rune": 3,
+              "stave": "article1",
+              "title": "Article 1"
+            },
+            {
+              "rune": 3,
+              "stave": "article2",
+              "title": "Article 2"
+            },
+            {
+              "rune": 3,
+              "stave": "article3",
+              "title": "Article 3"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

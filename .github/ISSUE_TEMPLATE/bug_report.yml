@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a defect in a runetree-utils subpath
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: subpath
+    attributes:
+      label: Subpath
+      options:
+        - runetree-utils/authoring
+        - runetree-utils/codegen
+        - runetree-utils/conversion/json
+        - runetree-utils/conversion/json-schema
+        - runetree-utils/conversion/to-json-schema
+        - runetree-utils/errors
+        - runetree-utils/filter-facade
+        - runetree-utils/react
+        - runetree-utils/runesets
+        - runetree-utils/search
+        - Packaging / types / build
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "runetree-utils 0.9.4-alpha.1, runetree 0.9.4-alpha.1, Node 22.x"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Paste a small snippet or test case that reproduces the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true

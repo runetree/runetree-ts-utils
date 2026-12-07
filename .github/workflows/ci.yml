@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      core_ref:
+        description: "Optional runetree/runetree-ts ref (branch, tag, or commit) to test against"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualify:
+    name: Qualify (${{ matrix.os }}, Node ${{ matrix.node-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node-version: ["22.13.0", "24"]
+    steps:
+      - name: Checkout runetree-ts-utils
+        uses: actions/checkout@v4
+        with:
+          path: runetree-ts-utils
+          persist-credentials: false
+
+      - name: Checkout adjacent runetree-ts core
+        uses: actions/checkout@v4
+        with:
+          repository: runetree/runetree-ts
+          ref: ${{ inputs.core_ref || vars.RUNETREE_CORE_REF || 'main' }}
+          token: ${{ secrets.RUNETREE_CORE_READ_TOKEN || github.token }}
+          path: runetree-ts
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+          cache-dependency-path: |
+            runetree-ts/pnpm-lock.yaml
+            runetree-ts-utils/pnpm-lock.yaml
+
+      - name: Log toolchain versions and core commit
+        shell: bash
+        run: |
+          echo "node: $(node --version)"
+          echo "npm: $(npm --version)"
+          echo "pnpm: $(pnpm --version)"
+          echo "runetree-ts HEAD: $(git -C runetree-ts rev-parse HEAD)"
+
+      - name: Install and build runetree-ts core
+        working-directory: runetree-ts
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Install runetree-ts-utils dependencies
+        working-directory: runetree-ts-utils
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers (Linux)
+        if: runner.os == 'Linux'
+        working-directory: runetree-ts-utils
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Install Playwright browsers (Windows)
+        if: runner.os != 'Linux'
+        working-directory: runetree-ts-utils
+        run: pnpm exec playwright install chromium firefox webkit
+
+      - name: Run verify (typecheck, lint, test, build, test:pack)
+        working-directory: runetree-ts-utils
+        run: npm run verify
+
+      - name: Run full package qualification
+        working-directory: runetree-ts-utils
+        run: npm run test:package
+
+      - name: Upload package qualification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-qualification-${{ matrix.os }}-node-${{ matrix.node-version }}
+          path: runetree-ts-utils/tmp/package-qualification/
+          retention-days: 14
+          if-no-files-found: ignore

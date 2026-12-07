@@ -1,0 +1,63 @@
+# Disabled during private development. This file is outside workflows/ and has
+# a .disabled extension, so GitHub Actions cannot run it. Review the registry
+# dependency ranges, alpha dist-tag, toolchain and release gates before enabling.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: pnpm
+
+      - name: Verify release tag and publishable dependencies
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const expectedTag = "v" + pkg.version;
+            if (process.env.GITHUB_REF_NAME !== expectedTag) {
+              throw new Error(`Tag ${process.env.GITHUB_REF_NAME} does not match package.json version ${expectedTag}`);
+            }
+            for (const field of ["dependencies", "peerDependencies", "devDependencies"]) {
+              for (const [name, spec] of Object.entries(pkg[field] ?? {})) {
+                if (typeof spec === "string" && (spec.startsWith("file:") || spec.startsWith("link:") || spec.startsWith("workspace:"))) {
+                  throw new Error(`Refusing to publish with local dependency ${field}.${name} = ${spec}`);
+                }
+              }
+            }
+          '
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      # Uses npm Trusted Publishing (OIDC) or NODE_AUTH_TOKEN when configured on the `npm` environment.
+      # `npm publish` automatically executes `prepublishOnly` (`npm run verify && npm run test:package`).
+      - name: Publish with provenance
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

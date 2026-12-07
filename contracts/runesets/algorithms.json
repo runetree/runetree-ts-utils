@@ -1,0 +1,13 @@
+{
+  "resourceHash": {
+    "algorithm": "sha256",
+    "encoding": "lowercase-hex",
+    "input": "exact-file-bytes"
+  },
+  "rulesDigest": {
+    "domain": "runetree-rules-digest-v1",
+    "algorithm": "sha256",
+    "encoding": "lowercase-hex",
+    "prefix": "domain line, then canonical rules projection"
+  }
+}

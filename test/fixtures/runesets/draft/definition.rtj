@@ -1,0 +1,561 @@
+{
+  "$id": "https://schemas.runetree.dev/rtj/v1/runetree-schema.json",
+  "rtInfo": {
+    "name": "RuneSetDefinitionDraft.rtj",
+    "uniqId": "c0ffee00-0000-4000-8000-0000000000d2",
+    "created": 1732147200000,
+    "modified": 1732147200000
+  },
+  "runeSet": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "rtInfo": {
+      "name": "RuneSetDefinition",
+      "uniqId": "81c385ee-73a0-420d-899b-b229b3eaacea",
+      "created": 1732147200000,
+      "modified": 1732147200000
+    },
+    "fields": [
+      {
+        "id": 2,
+        "key": "schemaId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 3,
+        "key": "definitionVersion",
+        "type": "numb"
+      },
+      {
+        "id": 4,
+        "key": "definitionLang",
+        "type": "str"
+      },
+      {
+        "id": 5,
+        "key": "fieldId",
+        "type": "uint32",
+        "required": true
+      },
+      {
+        "id": 6,
+        "key": "fieldKey",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 7,
+        "key": "fieldType",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 8,
+        "key": "fieldRequired",
+        "type": "bool"
+      },
+      {
+        "id": 9,
+        "key": "constraintPresent",
+        "type": "bool"
+      },
+      {
+        "id": 10,
+        "key": "runeId",
+        "type": "uint32",
+        "required": true
+      },
+      {
+        "id": 11,
+        "key": "runeName",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 12,
+        "key": "fieldIds",
+        "type": "ary-num"
+      },
+      {
+        "id": 13,
+        "key": "parentIds",
+        "type": "ary-num"
+      },
+      {
+        "id": 14,
+        "key": "childIds",
+        "type": "ary-num"
+      },
+      {
+        "id": 15,
+        "key": "extendIds",
+        "type": "ary-num"
+      },
+      {
+        "id": 16,
+        "key": "minCount",
+        "type": "uint32"
+      },
+      {
+        "id": 17,
+        "key": "maxCount",
+        "type": "uint32"
+      },
+      {
+        "id": 18,
+        "key": "childKeys",
+        "type": "str"
+      },
+      {
+        "id": 19,
+        "key": "dataInfo",
+        "type": "bool"
+      },
+      {
+        "id": 20,
+        "key": "propsPresent",
+        "type": "bool"
+      },
+      {
+        "id": 21,
+        "key": "keyword",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 22,
+        "key": "valueKind",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 23,
+        "key": "stringValue",
+        "type": "str"
+      },
+      {
+        "id": 24,
+        "key": "numberValue",
+        "type": "numb"
+      },
+      {
+        "id": 25,
+        "key": "booleanValue",
+        "type": "bool"
+      },
+      {
+        "id": 26,
+        "key": "propertyKey",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "RuneSetDefinition",
+        "fields": [
+          2,
+          3,
+          4
+        ],
+        "childIds": [
+          2,
+          3
+        ],
+        "dataInfo": true,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "id": 2,
+        "name": "FieldDefinition",
+        "parentIds": [
+          1
+        ],
+        "fields": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "childIds": [
+          4
+        ],
+        "childKeys": "indexed"
+      },
+      {
+        "id": 3,
+        "name": "RuneDefinition",
+        "parentIds": [
+          1
+        ],
+        "fields": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "childIds": [
+          6
+        ],
+        "childKeys": "indexed"
+      },
+      {
+        "id": 4,
+        "name": "FieldConstraint",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          21
+        ],
+        "childIds": [
+          5
+        ],
+        "childKeys": "indexed"
+      },
+      {
+        "id": 5,
+        "name": "ConstraintValue",
+        "parentIds": [
+          4
+        ],
+        "fields": [
+          22,
+          23,
+          24,
+          25
+        ]
+      },
+      {
+        "id": 6,
+        "name": "RuneProperty",
+        "parentIds": [
+          3
+        ],
+        "fields": [
+          22,
+          23,
+          24,
+          25,
+          26
+        ]
+      }
+    ],
+    "version": 1
+  },
+  "data": [
+    {
+      "stave": "definition",
+      "rune": 1,
+      "schemaId": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+      "branches": [
+        {
+          "stave": "field0",
+          "rune": 2,
+          "fieldId": 2,
+          "fieldKey": "schemaId",
+          "fieldType": "str",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field1",
+          "rune": 2,
+          "fieldId": 3,
+          "fieldKey": "definitionVersion",
+          "fieldType": "numb"
+        },
+        {
+          "stave": "field2",
+          "rune": 2,
+          "fieldId": 4,
+          "fieldKey": "definitionLang",
+          "fieldType": "str"
+        },
+        {
+          "stave": "field3",
+          "rune": 2,
+          "fieldId": 5,
+          "fieldKey": "fieldId",
+          "fieldType": "uint32",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field4",
+          "rune": 2,
+          "fieldId": 6,
+          "fieldKey": "fieldKey",
+          "fieldType": "str",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field5",
+          "rune": 2,
+          "fieldId": 7,
+          "fieldKey": "fieldType",
+          "fieldType": "str",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field6",
+          "rune": 2,
+          "fieldId": 8,
+          "fieldKey": "fieldRequired",
+          "fieldType": "bool"
+        },
+        {
+          "stave": "field7",
+          "rune": 2,
+          "fieldId": 9,
+          "fieldKey": "constraintPresent",
+          "fieldType": "bool"
+        },
+        {
+          "stave": "field8",
+          "rune": 2,
+          "fieldId": 10,
+          "fieldKey": "runeId",
+          "fieldType": "uint32",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field9",
+          "rune": 2,
+          "fieldId": 11,
+          "fieldKey": "runeName",
+          "fieldType": "str",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field10",
+          "rune": 2,
+          "fieldId": 12,
+          "fieldKey": "fieldIds",
+          "fieldType": "ary-num"
+        },
+        {
+          "stave": "field11",
+          "rune": 2,
+          "fieldId": 13,
+          "fieldKey": "parentIds",
+          "fieldType": "ary-num"
+        },
+        {
+          "stave": "field12",
+          "rune": 2,
+          "fieldId": 14,
+          "fieldKey": "childIds",
+          "fieldType": "ary-num"
+        },
+        {
+          "stave": "field13",
+          "rune": 2,
+          "fieldId": 15,
+          "fieldKey": "extendIds",
+          "fieldType": "ary-num"
+        },
+        {
+          "stave": "field14",
+          "rune": 2,
+          "fieldId": 16,
+          "fieldKey": "minCount",
+          "fieldType": "uint32"
+        },
+        {
+          "stave": "field15",
+          "rune": 2,
+          "fieldId": 17,
+          "fieldKey": "maxCount",
+          "fieldType": "uint32"
+        },
+        {
+          "stave": "field16",
+          "rune": 2,
+          "fieldId": 18,
+          "fieldKey": "childKeys",
+          "fieldType": "str"
+        },
+        {
+          "stave": "field17",
+          "rune": 2,
+          "fieldId": 19,
+          "fieldKey": "dataInfo",
+          "fieldType": "bool"
+        },
+        {
+          "stave": "field18",
+          "rune": 2,
+          "fieldId": 20,
+          "fieldKey": "propsPresent",
+          "fieldType": "bool"
+        },
+        {
+          "stave": "field19",
+          "rune": 2,
+          "fieldId": 21,
+          "fieldKey": "keyword",
+          "fieldType": "str",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field20",
+          "rune": 2,
+          "fieldId": 22,
+          "fieldKey": "valueKind",
+          "fieldType": "str",
+          "fieldRequired": true
+        },
+        {
+          "stave": "field21",
+          "rune": 2,
+          "fieldId": 23,
+          "fieldKey": "stringValue",
+          "fieldType": "str"
+        },
+        {
+          "stave": "field22",
+          "rune": 2,
+          "fieldId": 24,
+          "fieldKey": "numberValue",
+          "fieldType": "numb"
+        },
+        {
+          "stave": "field23",
+          "rune": 2,
+          "fieldId": 25,
+          "fieldKey": "booleanValue",
+          "fieldType": "bool"
+        },
+        {
+          "stave": "field24",
+          "rune": 2,
+          "fieldId": 26,
+          "fieldKey": "propertyKey",
+          "fieldType": "str",
+          "fieldRequired": true
+        },
+        {
+          "stave": "rune0",
+          "rune": 3,
+          "runeId": 1,
+          "runeName": "RuneSetDefinition",
+          "fieldIds": [
+            2,
+            3,
+            4
+          ],
+          "childIds": [
+            2,
+            3
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "dataInfo": true
+        },
+        {
+          "stave": "rune1",
+          "rune": 3,
+          "runeId": 2,
+          "runeName": "FieldDefinition",
+          "fieldIds": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "parentIds": [
+            1
+          ],
+          "childIds": [
+            4
+          ],
+          "childKeys": "indexed"
+        },
+        {
+          "stave": "rune2",
+          "rune": 3,
+          "runeId": 3,
+          "runeName": "RuneDefinition",
+          "fieldIds": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "parentIds": [
+            1
+          ],
+          "childIds": [
+            6
+          ],
+          "childKeys": "indexed"
+        },
+        {
+          "stave": "rune3",
+          "rune": 3,
+          "runeId": 4,
+          "runeName": "FieldConstraint",
+          "fieldIds": [
+            21
+          ],
+          "parentIds": [
+            2
+          ],
+          "childIds": [
+            5
+          ],
+          "childKeys": "indexed"
+        },
+        {
+          "stave": "rune4",
+          "rune": 3,
+          "runeId": 5,
+          "runeName": "ConstraintValue",
+          "fieldIds": [
+            22,
+            23,
+            24,
+            25
+          ],
+          "parentIds": [
+            4
+          ]
+        },
+        {
+          "stave": "rune5",
+          "rune": 3,
+          "runeId": 6,
+          "runeName": "RuneProperty",
+          "fieldIds": [
+            22,
+            23,
+            24,
+            25,
+            26
+          ],
+          "parentIds": [
+            3
+          ]
+        }
+      ],
+      "definitionVersion": 1
+    }
+  ]
+}

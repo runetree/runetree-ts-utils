@@ -1,0 +1,18 @@
+# Store and check out every text file with LF, on every OS (Windows included).
+# This overrides each machine's core.autocrlf, so editors, git and AI tools all
+# see the same bytes and ESLint never has a line-ending difference to "fix".
+* text=auto eol=lf
+
+# Windows batch files are the exception: cmd.exe expects CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: never normalize or diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.tgz binary

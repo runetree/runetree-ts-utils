@@ -1,0 +1,48 @@
+# Readable core errors
+
+RuneTree core keeps its error messages compact so the runtime stays small. Every core error carries a rule ID
+(`error.context.rule`), the values that rule reports (`error.context.args`) and a message of the form
+`[runetree] <rule>[ at <path>][: name=value ...]`. Use `runetree-utils/errors` to turn that into text for people.
+
+```ts
+import {tryParsePortableRuneTree} from "runetree";
+import {explainRuneTreeError, formatRuneTreeError} from "runetree-utils/errors";
+
+const loaded = tryParsePortableRuneTree(uploadBytes);
+if (!loaded.ok) {
+  console.error(formatRuneTreeError(loaded.error, {docs: true}));
+}
+```
+
+For a document whose `task` record has `done: "no"`, this prints the root cause first, then each wrapping error:
+
+```text
+Record of rune 'task': field 'done' is not a valid bool. [record.field.invalid]
+  docs: https://github.com/runetree/runetree-ts/blob/v0.9.4-alpha.1/docs/errors.md#record-field-invalid
+  in: Record 'rtIdx0' does not fit its RuneSet. [record.build]
+  in: Document 'taskRunes.json' has records that do not fit its RuneSet. [doc.build]
+```
+
+## API
+
+| Export | Purpose |
+| --- | --- |
+| `formatRuneTreeError(error, options?)` | Multi-line text: root cause first, then the wrapping errors. |
+| `explainRuneTreeError(error, options?)` | The same information as data (`rule`, `code`, `message`, `compact`, `path`, `args`, `docs`, `causes`) for UIs and logs. |
+| `describeRule(rule, args?)` | The sentence for one rule, or `undefined` when the catalog does not know the rule. |
+| `ruleDocsUrl(rule, docsBaseUrl?)` | Link to the rule in core's `docs/errors.md`; the anchor is the rule ID with dots replaced by hyphens. |
+| `defaultDocsBaseUrl()` | Core's `docs/errors.md` at the release tag of the installed core (`v<VERSION>`). |
+| `RULE_MESSAGES` | The catalog: one sentence builder per rule ID. |
+
+Options: `chain` (default `true`) includes the wrapping errors; `docs` (default `false`) adds the root cause's docs link;
+`docsBaseUrl` replaces the default link base, for example with a hosted copy of the page.
+
+## Behavior
+
+- Both functions accept any value and never throw. A non-error value is shown as text.
+- A plain `Error` or `TypeError` from core has no `context`; its rule, path and arguments are read from the message.
+- A rule the catalog does not know (core newer than this package) keeps core's compact message.
+- Branch on `error.code` and `error.context.rule` in code. The sentences are for people and can change in any release.
+
+The catalog covers every rule in `runetree/error-rules.json`, the machine-readable rule list shipped with core. A test
+fails when a rule is missing or when an entry reads different argument names than core sends.

@@ -1,0 +1,7 @@
+# Versioned RuneSet contracts
+
+`runesets/` is the public subset of the RuneTree shared contract files, initially copied on 2026-12-06. It contains the RuneSet-definition identity, resource-hash and rules-digest algorithms, definition ID allocations, and generic composition ranges and capacities used by utils. Private-family identities, allocation estimates, and unrelated digest algorithms are excluded. The complete original snapshots remain in the private source archive. Definition IDs, digest inputs, and the definition format's core 0.9.3 capacity baseline are unchanged; that baseline is not a runtime dependency pin.
+
+The package builds from this snapshot, never from a sibling checkout. To adopt an upstream contract change, update these JSON files deliberately, run `npm run contract`, and review the generated TypeScript diff alongside the JSON changes. `npm run contract:check` checks for drift without writing files. This package's generator never updates sibling packages.
+
+Independent digest vectors and canonical draft documents are checked into `test/fixtures/runesets/`, copied from the same upstream schema tree. Preserve their independently specified expected hashes; do not regenerate expectations from the implementation under test. `npm run resources` deliberately regenerates draft RTJ documents after a vocabulary change and a successful build. Review those changes as format changes.
