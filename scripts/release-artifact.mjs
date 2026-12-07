@@ -3,7 +3,7 @@
 // Local artifact handoff and verification only. Never builds, tags or publishes.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,realpath,lstat} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -13,6 +13,29 @@ export const CORE_INTEGRITY='sha512-9ys3GIe9VrXa3MmbLKX36ppWmevckinbEKF9r9JNq8v0
 export const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const integrity=bytes=>'sha512-'+createHash('sha512').update(bytes).digest('base64');
 const json=async file=>JSON.parse(await readFile(file,'utf8'));
+
+// Retrieve immutable registry versions instead of repacking installed dependencies.
+export async function registryArchive(name,version,fetcher=fetch){
+ const metadataResponse=await fetcher(`https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`,{signal:AbortSignal.timeout(30000)});
+ assert.ok(metadataResponse.ok,`Registry metadata failed: ${name}@${version}`);
+ const metadata=await metadataResponse.json();
+ assert.equal(metadata.name,name);assert.equal(metadata.version,version);
+ assert.equal(new URL(metadata.dist.tarball).origin,'https://registry.npmjs.org');
+ const response=await fetcher(metadata.dist.tarball,{signal:AbortSignal.timeout(30000)});
+ assert.ok(response.ok,`Registry tarball failed: ${name}@${version}`);
+ const bytes=Buffer.from(await response.arrayBuffer());
+ assert.equal(integrity(bytes),metadata.dist.integrity,`Registry integrity mismatch: ${name}@${version}`);
+ return {bytes,integrity:metadata.dist.integrity};
+}
+
+// Canonicalize the fixture root: Windows TEMP can use an 8.3 alias such as RUNNER~1.
+// Still reject linked package directories and linked node_modules roots.
+export async function assertInstalledPackageFiles(consumer,name){
+ const canonicalConsumer=await realpath(consumer);
+ const installed=path.join(canonicalConsumer,'node_modules',name);
+ assert.ok(!(await lstat(installed)).isSymbolicLink(),`${name} must be package files, not a development symlink`);
+ assert.equal(await realpath(installed),installed,`${name} resolves outside the canonical consumer installation`);
+}
 
 export function validateArtifact(identity,bytes,report){
  assert.equal(identity.name,'runetree-utils');

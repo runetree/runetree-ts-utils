@@ -13,7 +13,7 @@ import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import {chromium,firefox,webkit} from 'playwright';
 import {VERSION as installedCoreVersion} from 'runetree';
-import {CORE_VERSION,CORE_INTEGRITY,integrity} from './release-artifact.mjs';
+import {CORE_VERSION,CORE_INTEGRITY,integrity,assertInstalledPackageFiles,registryArchive} from './release-artifact.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const parent=path.join(root,'tmp/package-qualification');await mkdir(parent,{recursive:true});
@@ -64,8 +64,7 @@ await writeFile(path.join(consumer,'package.json'),JSON.stringify({type:'module'
 const installFlags=['--ignore-scripts','--offline','--no-audit','--no-fund','--package-lock=false','--legacy-peer-deps=false','--strict-peer-deps=true','--omit=optional','--install-links=true'];
 run(process.execPath,[process.env.npm_execpath,'install',...installFlags,coreArchive,archive]);
 for(const name of ['runetree','runetree-utils']){
- const installed=path.join(consumer,'node_modules',name);
- assert.equal(await realpath(installed),installed,`${name} must be installed as package files, not a development symlink`);
+ await assertInstalledPackageFiles(consumer,name);
 }
 const neutral=['runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'];
 const neutralCode=`import assert from 'node:assert/strict';
@@ -144,14 +143,16 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browsers=
 try{for(const [name,engine]of Object.entries({chromium,firefox,webkit})){
  const browser=await engine.launch({headless:true});try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>globalThis.result?.passed,{timeout:20000});assert.deepEqual(errors,[]);browsers.push({name,version:browser.version(),passed:true});}finally{await browser.close();}
 }}finally{await new Promise(resolve=>server.close(resolve));}
-// Pack the installed optional peers and their dependency closure, then let npm resolve
-// them normally. No hand-copied node_modules trees and no suppressed peer checks.
+// Download original registry peers at the installed versions and verify their integrity.
+// npm 11 can abort when repacking installed dependencies; do not repack those directories.
 const peerArchives=new Map();
 async function packPeer(name,requireFrom=requireFromRoot){
  const metadata=requireFrom.resolve(`${name}/package.json`),pkg=JSON.parse(await readFile(metadata,'utf8'));
  if(peerArchives.has(name)){assert.equal(peerArchives.get(name).version,pkg.version);return;}
- const [peer]=JSON.parse(run(process.execPath,[process.env.npm_execpath,'pack','--ignore-scripts','--json','--pack-destination',work],path.dirname(metadata)));
- peerArchives.set(name,{version:pkg.version,archive:path.join(work,peer.filename)});
+ const peer=await registryArchive(name,pkg.version);
+ const peerArchive=path.join(work,name.replace('/','-')+'-'+pkg.version+'.tgz');
+ await writeFile(peerArchive,peer.bytes);
+ peerArchives.set(name,{version:pkg.version,archive:peerArchive,integrity:peer.integrity});
  for(const dependency of Object.keys(pkg.dependencies??{}))await packPeer(dependency,createRequire(metadata));
 }
 for(const name of ['react','react-dom','ajv','@types/react'])await packPeer(name);

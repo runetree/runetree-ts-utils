@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 import {expect,test} from 'vitest';
-import {CORE_VERSION,CORE_INTEGRITY,sha256,integrity,validateArtifact,validateRelease} from '../scripts/release-artifact.mjs';
+import {CORE_VERSION,CORE_INTEGRITY,sha256,integrity,registryArchive,validateArtifact,validateRelease} from '../scripts/release-artifact.mjs';
 function fixture(){
  const bytes=Buffer.from('release gate fixture, not a real tarball');
  const identity={name:'runetree-utils',version:'0.9.4-alpha.1',archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:'qualified-source'};
@@ -31,4 +31,19 @@ test.each(['bytes','report','core','browser','private','commit','version','peer'
  if(fault==='tag')f.manifest.publishConfig.tag='latest';
  if(fault==='platform')f.report.platform='win32-x64';
  expect(()=>validateRelease(f.identity,f.bytes,f.report,f.manifest,f.options)).toThrow();
+});
+
+test('downloads the original scoped registry package and verifies its bytes',async()=>{
+ const bytes=Buffer.from('original registry archive');const urls=[];
+ const fetcher=async url=>{urls.push(url);return urls.length===1?
+  {ok:true,json:async()=>({name:'@types/react',version:'19.0.0',dist:{tarball:'https://registry.npmjs.org/@types/react/-/react-19.0.0.tgz',integrity:integrity(bytes)}})}:
+  {ok:true,arrayBuffer:async()=>bytes};};
+ expect((await registryArchive('@types/react','19.0.0',fetcher)).bytes).toEqual(bytes);
+ expect(urls[0]).toContain('%40types%2Freact');
+});
+test('rejects corrupted optional-peer registry bytes',async()=>{
+ let calls=0;const fetcher=async()=>++calls===1?
+  {ok:true,json:async()=>({name:'react',version:'19.0.0',dist:{tarball:'https://registry.npmjs.org/react/-/react-19.0.0.tgz',integrity:integrity(Buffer.from('original'))}})}:
+  {ok:true,arrayBuffer:async()=>Buffer.from('changed')};
+ await expect(registryArchive('react','19.0.0',fetcher)).rejects.toThrow(/Registry integrity mismatch/);
 });

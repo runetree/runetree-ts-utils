@@ -15,7 +15,7 @@ npm run verify
 npm run test:package
 ```
 
-`verify` checks types, lint, non-corpus tests, builds, and exercises the npm pack lifecycle, including stale-output cleanup and contract-drift rejection. `test:package` builds and qualifies a tarball using isolated npm consumers with strict peer resolution, first without optional peers and then with React and Ajv. It fetches the original published core tarball and checks its pinned SHA-512 integrity; it never repacks a local core installation. Consumer installation then uses offline tarballs.
+`verify` checks types, lint, non-corpus tests, builds, and exercises the npm pack lifecycle, including stale-output cleanup and contract-drift rejection. `test:package` builds and qualifies a tarball using isolated npm consumers with strict peer resolution, first without optional peers and then with React and Ajv. It fetches the original published core tarball and checks its pinned SHA-512 integrity; it never repacks a local core installation. Optional peers and their dependency closure are also downloaded at their installed registry versions and integrity-checked, rather than repacked from node_modules. Consumer installation then uses offline tarballs.
 
 Qualification covers neutral exports, generated TypeScript, declarations, current error-rule catalog coverage, optional-peer isolation, browser bundles, Chromium/Firefox/WebKit runtime checks, React SSR, JSON Schema import, licenses and client directives. Install browser binaries with `pnpm exec playwright install chromium firefox webkit`; Linux additionally needs their system dependencies. The report and archives are retained under `tmp/package-qualification/`. These checks do not run corpus suites or establish independent-language interoperability.
 
@@ -23,9 +23,9 @@ Qualification covers neutral exports, generated TypeScript, declarations, curren
 
 ## Hosted qualification
 
-`CI` (`.github/workflows/ci.yml`) accepts manual dispatch and calls from the release workflow. Each matrix job installs the registry-pinned core and independently builds and qualifies utils on Linux and Windows with Node 22.13.0 and Node 24. These jobs qualify their own archives; they do not claim every target tested the same byte-identical archive.
+`CI` (`.github/workflows/ci.yml`) accepts manual dispatch and calls from the release workflow. Each matrix job pins npm 11.21.0, installs the registry-pinned core and independently builds and qualifies utils on Linux and Windows with Node 22.13.0 and Node 24. These jobs qualify their own archives; they do not claim every target tested the same byte-identical archive.
 
-Each successful job exports its tested package as `package.tgz`, `identity.json`, and `qualification.json`. Artifact names are `utils-package-<os>-node-<node>`; diagnostics are retained separately. The package identity records its version, SHA-256, SHA-512, and source commit, while the report identifies the published core, host, browsers and consumer checks. Retain release evidence beyond GitHub's 14-day artifact retention.
+Each successful job exports its tested package as `package.tgz`, `identity.json`, and `qualification.json`. Artifact names are `utils-package-<os>-node-<node>`; diagnostics, including npm debug logs, are retained separately. The package identity records its version, SHA-256, SHA-512, and source commit, while the report identifies the published core, host, browsers and consumer checks. Retain release evidence beyond GitHub's 14-day artifact retention.
 
 ## Manual release workflow
 
