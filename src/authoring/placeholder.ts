@@ -224,7 +224,7 @@ function loadValidatedContext(runeSet: IRuneSet | RuneSetJD, limits?: Partial<Ru
     throw new ContractError("MALFORMED", "RuneSet must be an IRuneSet or plain RuneSetJD object.");
   }
   const envelope = {
-      $id: RUNETREE_SCHEMA[0],
+      $id: RUNETREE_SCHEMA,
       rtInfo: createInfoJD("placeholder.rtj"),
       runeSet: rawRuneSet,
       data: []
@@ -281,6 +281,10 @@ function buildNode(context: ProbeContext, rune: IRune, stave: string, parentPath
   const nodePath = parentPath ? `${parentPath}/${stave}` : `/${stave}`,
     record: RuneDataJD = {stave, rune: rune.id},
     requiredFields = context.runeSet.getFieldsByRune(rune.id).filter((field) => field.id >= 2 && field.required);
+  // RTJ v1 requires stored records of a dataInfo rune to carry their own metadata, named by the stave.
+  if (rune.dataInfo === true) {
+    record.rtInfo = createInfoJD(stave, true);
+  }
   for (const field of requiredFields) {
     const value = generateFieldValue(field, (candidate) => context.validateFieldValue(field.key, candidate),
       state.maxStringCodeUnits, state.maxCollectionEntries, rune.name);
@@ -399,11 +403,11 @@ function addProbeToTree(context: ProbeContext, rootData: RuneDataJD[], chain: IR
     throw wrapCoreError(baseTree.error, `Failed to build probe document for rune '${target.name}'`);
   }
   if (parentRune === null) {
-    const used = new Set(baseTree.value.getRootKeys());
+    const used = new Set(baseTree.value.getRootStaves());
     if (used.has(clone.stave)) {
       clone.stave = namedStave(target, 1, used);
     }
-    const added = baseTree.value.addData("/", clone);
+    const added = baseTree.value.addBranch("/", clone);
     if (!added.ok) {
       throw wrapCoreError(added.error, `Generated placeholder for rune '${target.name}' failed probe add`);
     }

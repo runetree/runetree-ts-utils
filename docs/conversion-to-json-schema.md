@@ -5,7 +5,7 @@ Use `runetree-utils/conversion/to-json-schema` to describe RTJ documents or indi
 The output describes RuneTree's stored record format, including `rune`, `stave`, and `branches`. It does not recreate a domain JSON payload previously used for inference.
 
 ```ts
-import {defineRuneSet} from "runetree";
+import {defineRuneSet} from "runetree-utils/builder";
 import {runeSetToJsonSchema} from "runetree-utils/conversion/to-json-schema";
 
 const runeSet = defineRuneSet("events", [
@@ -56,7 +56,7 @@ Core rejects contradictory definitions before export, including optional or unus
 
 `uuid` represents v4 or nil in core. `uuid-v7` is exported with length 36 and an explicit ASCII hex version/variant pattern; it does not depend on JSON Schema's general `format: "uuid"` handling. Generated patterns use library constants without lookaround or backreferences.
 
-Record `rtInfo` is permitted only on runes with `dataInfo: true`. Indexed children share one position sequence across mixed child types.
+Record `rtInfo` is required on runes with `dataInfo: true`, as RTJ v1 requires for stored records, and forbidden on all other runes. Indexed children share one position sequence across mixed child types.
 
 [JSON Schema import](conversion-json-schema.md) is an independent one-way conversion. Its supported subset does not provide a round trip for exported schemas.
 

@@ -7,12 +7,17 @@ import {createRequire} from "node:module";
 
 import {createInfoJD, RuneTreeErrorCode, tryCreateRuneSet, tryParsePortableRuneTree, VERSION, type RuneSetJD} from "runetree";
 import {
-  defaultDocsBaseUrl, describeRule, explainRuneTreeError, formatRuneTreeError, RULE_MESSAGES, ruleDocsUrl, type RuleArgs
+  BUILDER_RULE_MESSAGES, CORE_RULE_MESSAGES, defaultDocsBaseUrl, describeRule, explainRuneTreeError, formatRuneTreeError,
+  RULE_MESSAGES, ruleDocsUrl, type RuleArgs
 } from "../src/errors/index.js";
+// @ts-expect-error untyped build script
+import {manifest as builderManifest, mirroredRules} from "../scripts/generate-builder-rules.mjs";
 
 interface ManifestRule {code?: string; class?: string; args: string[]}
 const manifest = <{rules: Record<string, ManifestRule>}>JSON.parse(readFileSync(
-  createRequire(import.meta.url).resolve("runetree/error-rules.json"), "utf8"));
+    createRequire(import.meta.url).resolve("runetree/error-rules.json"), "utf8")),
+  builderRules = <{rules: Record<string, ManifestRule>}>JSON.parse(readFileSync(
+    new URL("../src/builder/error-rules.json", import.meta.url), "utf8"));
 
 /** Calls a catalog entry with sample values and records which argument names it read. */
 function readArgs(rule: string): {names: string[]; text: string} {
@@ -38,12 +43,21 @@ function contradictory(): RuneSetJD {
 }
 
 describe("RULE_MESSAGES catalog", () => {
-  it("has exactly one entry for every rule in core's error-rules.json", () => {
-    expect(Object.keys(RULE_MESSAGES).sort()).toEqual(Object.keys(manifest.rules).sort());
+  it("has exactly one core entry for every rule in core's error-rules.json", () => {
+    expect(Object.keys(CORE_RULE_MESSAGES).sort()).toEqual(Object.keys(manifest.rules).sort());
   });
 
-  it("reads exactly the argument names core sends for each rule", () => {
-    for (const [rule, entry] of Object.entries(manifest.rules)) {
+  it("has exactly one builder entry for every rule in runetree-utils/builder's error-rules.json", () => {
+    expect(Object.keys(BUILDER_RULE_MESSAGES).sort()).toEqual(Object.keys(builderRules.rules).sort());
+  });
+
+  it("merges both into RULE_MESSAGES", () => {
+    expect(Object.keys(RULE_MESSAGES).sort())
+      .toEqual([...Object.keys(CORE_RULE_MESSAGES), ...Object.keys(BUILDER_RULE_MESSAGES)].sort());
+  });
+
+  it("reads exactly the argument names core and the builder send for each rule", () => {
+    for (const [rule, entry] of [...Object.entries(manifest.rules), ...Object.entries(builderRules.rules)]) {
       expect(readArgs(rule).names, rule).toEqual([...entry.args].sort());
     }
   });
@@ -55,6 +69,33 @@ describe("RULE_MESSAGES catalog", () => {
       expect(text.length, rule).toBeLessThanOrEqual(140);
       expect(text, rule).not.toMatch(/\b(?:description|item|entity|graph|jix)\b/i);
       expect(text.startsWith("Internal:"), rule).toBe(rule.startsWith("internal."));
+    }
+  });
+});
+
+describe("rule ownership", () => {
+  it("keeps the builder manifest in step with the builder source", () => {
+    expect(builderManifest()).toEqual(builderRules);
+  });
+
+  it("splits rules between core and the builder without overlap", () => {
+    expect(Object.keys(builderRules.rules).filter((rule) => Object.hasOwn(manifest.rules, rule))).toEqual([]);
+  });
+
+  it("lets the builder raise a core-owned rule only with core's code and arguments", () => {
+    for (const [rule, entry] of Object.entries(<Record<string, ManifestRule>>mirroredRules())) {
+      expect(manifest.rules[rule], rule).toEqual(entry);
+    }
+  });
+
+  it("explains and formats every core and builder rule from its compact message", () => {
+    for (const [rule, entry] of [...Object.entries(manifest.rules), ...Object.entries(builderRules.rules)]) {
+      const args = entry.args.map((name) => `${name}=x`).join(" "),
+        compact = `[runetree] ${rule}${args ? ": " + args : ""}`,
+        explained = explainRuneTreeError(new Error(compact));
+      expect(explained.rule, rule).toBe(rule);
+      expect(explained.message, rule).not.toBe(compact);
+      expect(formatRuneTreeError(new Error(compact), {chain: false}), rule).toBe(`${explained.message} [${rule}]`);
     }
   });
 });

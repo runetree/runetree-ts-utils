@@ -156,7 +156,7 @@ test("selectors observe successful count-bound edits and preserve rejected mutat
   }
   await act(() => { renderer = create(createElement(View)); });
   expect(renderer.toJSON().children).toEqual(["2"]);
-  await act(() => { run(() => tree.addData("/", {rune: 1, stave: "third"})).unwrap(); });
+  await act(() => { run(() => tree.addBranch("/", {rune: 1, stave: "third"})).unwrap(); });
   expect(renderer.toJSON().children).toEqual(["3"]);
   await act(() => { run(() => tree.deleteBranch("/first")).unwrap(); });
   expect(renderer.toJSON().children).toEqual(["2"]);

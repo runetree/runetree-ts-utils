@@ -34,9 +34,9 @@ test("tree selection rebinds at the same path while Stave selection follows iden
   await act(() => { renderer = create(createElement(View)); });
   await act(() => {
     expect(tree.manage(draft => {
-      const removed = draft.remove(path);
+      const removed = draft.deleteBranch(path);
       expect(removed).toBe(original);
-      draft.addData("/home/home_page1", {...original.toRTJ(true), title: "Replacement"});
+      draft.addBranch("/home/home_page1", {...original.toRTJ(true), title: "Replacement"});
     }).ok).toBe(true);
   });
   expect(at(tree, path)).not.toBe(original);

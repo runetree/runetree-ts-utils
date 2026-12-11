@@ -6,8 +6,8 @@ import {
   RUNETREE_SCHEMA,
   RUNE_SET_SCHEMA,
   createInfoJD,
-  defineRuneSet,
   exportSchemaDocument,
+  isInfo,
   tryCreatePortableRuneTree,
   tryCreateRuneSet,
   tryCreateRuneTree,
@@ -19,6 +19,7 @@ import {
   type RuneJD,
   type RuneSetJD
 } from "runetree";
+import {defineRuneSet} from "../src/builder/index.js";
 import {
   ContractError,
   placeHolderData,
@@ -45,7 +46,7 @@ function makeRuneSet(name: string, fields: RuneFieldJD[], runes: RuneJD[]): Rune
 function makeSchemaDoc(runeSet: IRuneSet | RuneSetJD) {
   const rs = "toRTJ" in runeSet ? runeSet.toRTJ() : runeSet;
   const loaded = tryLoadSchemaDocument({
-    $id: RUNETREE_SCHEMA[0],
+    $id: RUNETREE_SCHEMA,
     rtInfo: createInfoJD("schema.rtj"),
     runeSet: rs,
     data: []
@@ -86,7 +87,7 @@ describe("schema-only core 0.9.3 checks", () => {
       {book: {rule: "req", fields: {title: "string"}}}
     ]);
     const envelope = {
-      $id: RUNETREE_SCHEMA[0],
+      $id: RUNETREE_SCHEMA,
       rtInfo: createInfoJD("books.rtj"),
       runeSet: rs.toRTJ(),
       data: []
@@ -125,7 +126,7 @@ describe("schema-only core 0.9.3 checks", () => {
 
     // Enforce runtime-defined RuneSet in one build.
     const enforced = tryCreateRuneTree(
-      {$id: RUNETREE_SCHEMA[0], rtInfo: createInfoJD("books.rtj"), runeSet: rs.toRTJ(), data: generated.value},
+      {$id: RUNETREE_SCHEMA, rtInfo: createInfoJD("books.rtj"), runeSet: rs.toRTJ(), data: generated.value},
       {expect: rs, expectMode: "enforce"}
     );
     expect(enforced.ok).toBe(true);
@@ -229,7 +230,7 @@ describe("defineRuneSet and structural topology", () => {
     }
   });
 
-  it("populates inherited required fields through extendIds and omits optional fields and rtInfo", () => {
+  it("populates inherited required fields through extendIds, omits optional fields, and adds rtInfo only for dataInfo runes", () => {
     const rs = makeRuneSet(
       "inherited_fields",
       [
@@ -250,12 +251,14 @@ describe("defineRuneSet and structural topology", () => {
     expect(leaf?.["midCount"]).toBe(1);
     expect(leaf?.["leafFlag"]).toBe(false);
     expect(leaf?.["optionalMemo"]).toBeUndefined();
-    expect(leaf?.rtInfo).toBeUndefined();
+    // RTJ v1 requires record metadata on dataInfo runes; it is fresh compact metadata named by the stave.
+    expect(leaf?.rtInfo?.name).toBe(leaf?.stave);
+    expect(isInfo(leaf?.rtInfo as Info, true)).toBe(true);
     expect(result.placeholders.map((entry) => entry.key)).toEqual(["baseTitle", "midCount", "leafFlag"]);
     expect(tryInstantiateDataDocument(makeSchemaDoc(rs), result.value).ok).toBe(true);
   });
 
-  it("produces nodes accepted by core addData/addBranch where bare nodes are rejected", () => {
+  it("produces nodes accepted by core addBranch where bare nodes are rejected", () => {
     const rs = makeRuneSet(
       "add_probe",
       [{id: 2, key: "title", type: "str", required: true}],
@@ -272,13 +275,13 @@ describe("defineRuneSet and structural topology", () => {
     }
 
     // Bare folder lacks its required 'item' child and is rejected.
-    expect(tree.value.addData("/", {stave: "folder_bare", rune: 1}).ok).toBe(false);
+    expect(tree.value.addBranch("/", {stave: "folder_bare", rune: 1}).ok).toBe(false);
 
-    // placeHolderRune builds folder with its required item child, accepted by addData.
+    // placeHolderRune builds folder with its required item child, accepted by addBranch.
     const folder = placeHolderRune(rs, "folder");
     expect(folder.value.rune).toBe(1);
     expect(folder.value.branches).toHaveLength(1);
-    expect(tree.value.addData("/", folder.value).ok).toBe(true);
+    expect(tree.value.addBranch("/", folder.value).ok).toBe(true);
 
     // Bare item lacks its required 'title' field and is rejected by addBranch.
     const folderNode = tree.value.getBranch("/folder_1");
@@ -313,7 +316,7 @@ describe("defineRuneSet and structural topology", () => {
     if (!tree.ok) {
       return;
     }
-    expect(tree.value.addData("/", placeHolderRune(rs, "listBox").value).ok).toBe(true);
+    expect(tree.value.addBranch("/", placeHolderRune(rs, "listBox").value).ok).toBe(true);
     const listBox = tree.value.getBranch("/listBox_1");
     expect(listBox.ok).toBe(true);
     if (listBox.ok && !Array.isArray(listBox.value)) {
@@ -375,7 +378,7 @@ describe("placeHolderValue other field types and constraints", () => {
     expect(placeHolderValue({id: 2, key: "si", type: "safe-int", constraint: {maximum: -10, multipleOf: 5}})).toBe(-10);
     expect(placeHolderValue({id: 2, key: "ts", type: "timestamp-ms"})).toBe(0);
     expect(placeHolderValue({id: 2, key: "ts", type: "timestamp-ms", constraint: {minimum: 1000}})).toBe(1000);
-    expect(placeHolderValue({id: 2, key: "ei", type: "enum-int", constraint: {enum: [10, 20, 30], minimum: 15}})).toBe(20);
+    expect(placeHolderValue({id: 2, key: "ei", type: "enum-int", constraint: {enum: [20, 30], minimum: 15}})).toBe(20);
   });
 
   it("handles bool, date, hex, base64url, and vectors", () => {
@@ -384,7 +387,7 @@ describe("placeHolderValue other field types and constraints", () => {
     expect(placeHolderValue({id: 2, key: "flag", type: "bool", constraint: {enum: [true]}})).toBe(true);
 
     expect(placeHolderValue({id: 2, key: "day", type: "date"})).toBe("1970-01-01");
-    expect(placeHolderValue({id: 2, key: "day", type: "date", constraint: {enum: ["not-a-date", "2026-12-05"]}})).toBe("2026-12-05");
+    expect(placeHolderValue({id: 2, key: "day", type: "date", constraint: {enum: ["2026-12-05", "2026-12-06"]}})).toBe("2026-12-05");
 
     expect(placeHolderValue({id: 2, key: "hexVal", type: "hex"})).toBe("00");
     expect(placeHolderValue({id: 2, key: "hexVal", type: "hex", constraint: {minLength: 1, maxLength: 64}})).toBe("00");
@@ -410,9 +413,9 @@ describe("placeHolderValue other field types and constraints", () => {
     expect(placeHolderValue({id: 2, key: "asi", type: "ary-safe-int", constraint: {minItems: 2, uniqueItems: true}})).toEqual([0, 1]);
     expect(placeHolderValue({id: 2, key: "as", type: "ary-str", constraint: {minItems: 2, uniqueItems: true}}))
       .toEqual(["_placeholder_1", "_placeholder_2"]);
-    expect(placeHolderValue({id: 2, key: "as", type: "ary-str", constraint: {minItems: 2, enum: [123, "alpha", "beta"], uniqueItems: true}}))
+    expect(placeHolderValue({id: 2, key: "as", type: "ary-str", constraint: {minItems: 2, enum: ["alpha", "beta"], uniqueItems: true}}))
       .toEqual(["alpha", "beta"]);
-    expect(placeHolderValue({id: 2, key: "choice", type: "str", constraint: {enum: ["ab", "abcd"], minLength: 3}})).toBe("abcd");
+    expect(placeHolderValue({id: 2, key: "choice", type: "str", constraint: {enum: ["abcd", "abcdef"], minLength: 3}})).toBe("abcd");
 
     expect(placeHolderValue({id: 2, key: "ob", type: "obj-bool"})).toEqual({});
     expect(placeHolderValue({id: 2, key: "ob", type: "obj-bool", constraint: {minProperties: 2}})).toEqual({key_1: false, key_2: false});
@@ -420,7 +423,7 @@ describe("placeHolderValue other field types and constraints", () => {
     expect(placeHolderValue({id: 2, key: "osi", type: "obj-safe-int", constraint: {minProperties: 1}})).toEqual({key_1: 0});
     expect(placeHolderValue({id: 2, key: "os", type: "obj-str", constraint: {minProperties: 2}}))
       .toEqual({key_1: "_placeholder", key_2: "_placeholder"});
-    expect(placeHolderValue({id: 2, key: "os", type: "obj-str", constraint: {minProperties: 2, enum: [7, "ready"]}}))
+    expect(placeHolderValue({id: 2, key: "os", type: "obj-str", constraint: {minProperties: 2, enum: ["ready"]}}))
       .toEqual({key_1: "ready", key_2: "ready"});
   });
 });
@@ -466,24 +469,17 @@ describe("UUID and UUID v7 policy", () => {
     expect(reloaded.value.data[0]?.getKey("eventId")).toMatchObject({ok: true, value: UUID_V7_SAMPLE});
   });
 
-  it("respects uuid-v7 const and enum choices with case preservation and skips unusable choices", () => {
+  it("respects uuid-v7 const and enum choices with case preservation and rejects unusable choices", () => {
     expect(placeHolderValue({id: 2, key: "id", type: "uuid-v7", constraint: {const: UUID_V7_UPPER}})).toBe(UUID_V7_UPPER);
     expect(placeHolderValue({id: 2, key: "id", type: "uuid-v7", constraint: {const: UUID_V7_MIXED}})).toBe(UUID_V7_MIXED);
     expect(placeHolderValue({
       id: 2,
       key: "id",
       type: "uuid-v7",
-      constraint: {
-        enum: [
-          UUID_NIL,
-          UUID_V4,
-          "017f22e2-79b0-7cc3-08c4-dc0c0c07398f",
-          `${UUID_V7_SAMPLE}\n`,
-          UUID_V7_UPPER,
-          UUID_V7_SAMPLE
-        ]
-      }
+      constraint: {enum: [UUID_V7_UPPER, UUID_V7_SAMPLE]}
     })).toBe(UUID_V7_UPPER);
+    // RTJ v1 requires every enum choice to be a valid uuid-v7, so one unusable choice rejects the whole definition.
+    expectContractError(() => placeHolderValue({id: 2, key: "id", type: "uuid-v7", constraint: {enum: [UUID_NIL, UUID_V7_UPPER]}}), "INVALID_VALUE");
 
     // Invalid uuid-v7 choices (nil, v4, wrong variant, trailing newline) reject at definition validation.
     for (const invalid of [
@@ -568,53 +564,56 @@ describe("tier 1 contradictions vs tier 2 valid-but-unusable definitions", () =>
     expect(tryInstantiateDataDocument(makeSchemaDoc(validEmpty), emptyData.value).ok).toBe(true);
   });
 
-  it("loads tier 2 definitions on core 0.9.3 and errors only when generation needs their value", () => {
-    const tier2Fields: RuneFieldJD[] = [
+  it("rejects former tier 2 empty-domain definitions at declaration, as RTJ v1 requires since rtj-v1-2026-12-08", () => {
+    // These loaded on core 0.9.3 as "valid but unusable"; the frozen contract makes every one a declaration error.
+    const formerTier2Fields: RuneFieldJD[] = [
       {id: 2, key: "emptyInt", type: "int32", constraint: {minimum: 0.2, maximum: 0.8}},
-      {id: 2, key: "emptyMult", type: "numb", constraint: {minimum: 1, maximum: 4, multipleOf: 5}},
       {id: 2, key: "threeBools", type: "ary-bool", constraint: {uniqueItems: true, minItems: 3}},
       {id: 2, key: "oddHex", type: "hex", constraint: {minLength: 3, maxLength: 3}},
       {id: 2, key: "lenOneB64", type: "base64url", constraint: {minLength: 1, maxLength: 1}}
     ];
 
-    for (const field of tier2Fields) {
-      // 1. Direct placeHolderValue needs a value -> fails with ContractError naming the field.
+    for (const field of formerTier2Fields) {
       const directErr = expectContractError(() => placeHolderValue(field), "INVALID_VALUE");
       expect(directErr.message).toContain(field.key);
 
-      // 2. Optional tier 2 field on required rune -> loads on 0.9.3 and succeeds because optional fields are omitted.
+      // Even optional and on an unused rune, the definition no longer loads.
       const optionalRs = makeRuneSet(
-        "tier2_optional",
+        "former_tier2",
         [{...field, required: false}],
         [{id: 1, name: "entry", parentIds: [0], fields: [2], minCount: 1}]
       );
-      expect(tryCreateRuneSet(optionalRs).ok).toBe(true);
-      const optResult = placeHolderData(optionalRs);
-      expect(optResult.value).toHaveLength(1);
-      expect(optResult.value[0]?.[field.key]).toBeUndefined();
-      expect(tryInstantiateDataDocument(makeSchemaDoc(optionalRs), optResult.value).ok).toBe(true);
-
-      // 3. Required tier 2 field on an uninstantiated rune -> loads on 0.9.3 and succeeds when generating other runes.
-      const uninstantiatedRs = makeRuneSet(
-        "tier2_uninstantiated",
-        [
-          {...field, required: true},
-          {id: 3, key: "title", type: "str", required: true}
-        ],
-        [
-          {id: 1, name: "usable", parentIds: [0], fields: [3], minCount: 1},
-          {id: 2, name: "unusable", parentIds: [0], fields: [2]}
-        ]
-      );
-      expect(tryCreateRuneSet(uninstantiatedRs).ok).toBe(true);
-      expect(placeHolderData(uninstantiatedRs).value).toHaveLength(1);
-      expect(placeHolderRune(uninstantiatedRs, "usable").value["title"]).toBe("_placeholder");
-
-      // 4. Requesting the unusable rune directly needs the required tier 2 field -> fails naming rune and field.
-      const neededErr = expectContractError(() => placeHolderRune(uninstantiatedRs, "unusable"), "INVALID_VALUE");
-      expect(neededErr.message).toContain("unusable");
-      expect(neededErr.message).toContain(field.key);
+      expect(tryCreateRuneSet(optionalRs).ok).toBe(false);
+      const dataErr = expectContractError(() => placeHolderData(optionalRs), "INVALID_VALUE");
+      expect(dataErr.message).toContain(field.key);
+      const runeErr = expectContractError(() => placeHolderRune(optionalRs, "entry"), "INVALID_VALUE");
+      expect(runeErr.message).toContain(field.key);
     }
+  });
+
+  it("still loads a valid-but-unusable multipleOf range and errors only when generation needs its value", () => {
+    // RTJ v1 does not make an empty general-number multipleOf range a declaration error, so it stays tier 2.
+    const field: RuneFieldJD = {id: 2, key: "emptyMult", type: "numb", constraint: {minimum: 1, maximum: 4, multipleOf: 5}};
+    const directErr = expectContractError(() => placeHolderValue(field), "INVALID_VALUE");
+    expect(directErr.message).toContain(field.key);
+
+    const optionalRs = makeRuneSet("tier2_optional", [{...field, required: false}],
+      [{id: 1, name: "entry", parentIds: [0], fields: [2], minCount: 1}]);
+    expect(tryCreateRuneSet(optionalRs).ok).toBe(true);
+    const optResult = placeHolderData(optionalRs);
+    expect(optResult.value).toHaveLength(1);
+    expect(optResult.value[0]?.[field.key]).toBeUndefined();
+    expect(tryInstantiateDataDocument(makeSchemaDoc(optionalRs), optResult.value).ok).toBe(true);
+
+    const uninstantiatedRs = makeRuneSet("tier2_uninstantiated",
+      [{...field, required: true}, {id: 3, key: "title", type: "str", required: true}],
+      [{id: 1, name: "usable", parentIds: [0], fields: [3], minCount: 1}, {id: 2, name: "unusable", parentIds: [0], fields: [2]}]);
+    expect(tryCreateRuneSet(uninstantiatedRs).ok).toBe(true);
+    expect(placeHolderData(uninstantiatedRs).value).toHaveLength(1);
+    expect(placeHolderRune(uninstantiatedRs, "usable").value["title"]).toBe("_placeholder");
+    const neededErr = expectContractError(() => placeHolderRune(uninstantiatedRs, "unusable"), "INVALID_VALUE");
+    expect(neededErr.message).toContain("unusable");
+    expect(neededErr.message).toContain(field.key);
   });
 });
 

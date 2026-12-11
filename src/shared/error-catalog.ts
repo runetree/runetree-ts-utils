@@ -18,41 +18,29 @@ function q(value: string | number | boolean | undefined): string {
  * One readable sentence per core rule ID. Keys and the argument names each entry reads match core's
  * `runetree/error-rules.json`; a test fails when they drift.
  */
-export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
+export const CORE_RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   // authority
   "authority.grant.explicit": (a) => `Structural edit ${q(a.operation)} needs an explicit authority grant.`,
   "authority.grant.missing": (a) => `Structural edit ${q(a.operation)} needs an active construction or restoration grant.`,
   "authority.revoked": (a) => `Structural edit ${q(a.operation)} was denied because its authority was revoked.`,
-  // builder
-  "builder.constraint.type": (a) => `A constraint is not compatible with field type ${q(a.type)}.`,
-  "builder.entries.empty": () => "defineRuneSet needs at least one rune entry.",
-  "builder.entry.multiple": () => "Each defineRuneSet entry must declare exactly one rune.",
-  "builder.entry.shape": () => "Each defineRuneSet entry must be an object holding one rune.",
-  "builder.field.constraint-conflict": (a) => `Field ${q(a.key)} is declared with different constraints on different runes.`,
-  "builder.field.length-default": (a) =>
-    `Field ${q(a.key)} has the default minLength ${q(a.min)}, which is greater than its maxLength ${q(a.max)}; declare min as well.`,
-  "builder.field.required-conflict": (a) => `Field ${q(a.key)} is declared both required and optional on different runes.`,
-  "builder.field.type-conflict": (a) => `Field ${q(a.key)} is declared with different types on different runes.`,
-  "builder.name.format": () => "The RuneSet name must be a valid stave key.",
-  "builder.rule.conflict": (a) => `Rune ${q(a.rune)} sets ${q(a.option)}, which conflicts with its rule ${q(a.rule)}.`,
-  "builder.rule.unknown": (a) => `Rune ${q(a.rune)} uses an unknown rule shorthand.`,
-  "builder.rune.declaration": (a) => `Rune ${q(a.rune)} has an invalid declaration.`,
-  "builder.rune.duplicate": (a) => `Rune ${q(a.rune)} is declared more than once.`,
-  "builder.rune.format": (a) => `Rune name ${q(a.rune)} has an invalid format.`,
-  "builder.rune.reserved": (a) => `Rune name ${q(a.rune)} is reserved.`,
-  "builder.rune.unknown-ref": (a) => `Rune ${q(a.from)} refers to rune ${q(a.rune)}, which is not declared.`,
   // constraint
   "constraint.const.type": (a) => `Field ${q(a.key)}: const ${a.value} is not a valid ${a.type} value.`,
   "constraint.const.unsatisfied": (a) => `Field ${q(a.key)}: const ${a.value} does not satisfy ${a.keyword}.`,
   "constraint.count.order": (a) => `Field ${q(a.key)}: ${a.minKey} ${a.min} is greater than ${a.maxKey} ${a.max}.`,
   "constraint.enum-int.choices": () => "An enum-int field needs a nonempty list of integer choices in constraint.enum.",
+  "constraint.enum.choice": (a) =>
+    `Field ${q(a.key)}: every enum choice must be a valid ${a.type} value that meets the other constraints.`,
   "constraint.enum.members": (a) =>
     `Field ${q(a.key)}: ${a.count} ${a.min} needs members, but no enum choice is a valid ${a.type} member.`,
   "constraint.enum.none": (a) => `Field ${q(a.key)}: no enum choice is a valid ${a.type} value that meets the other constraints.`,
   "constraint.keyword.type": (a) => `Constraint ${q(a.keyword)} does not apply to field type ${q(a.type)}.`,
+  "constraint.length.encoding": (a) => `Field ${q(a.key)}: no ${a.type} value has a length from ${a.min} to ${a.max}.`,
   "constraint.length.fixed": (a) => `Field ${q(a.key)}: ${a.type} values are always ${a.length} characters, outside the length bounds.`,
   "constraint.malformed": () => "The field constraint definition is malformed.",
   "constraint.range.empty": (a) => `Field ${q(a.key)}: no ${a.type} value satisfies ${a.lower} and ${a.upper}.`,
+  "constraint.range.integer": (a) => `Field ${q(a.key)}: no whole ${a.type} value lies within ${a.lower} and ${a.upper}.`,
+  "constraint.unique.capacity": (a) =>
+    `Field ${q(a.key)}: ${a.min} unique ${a.type} items are required, but only ${a.choices} distinct values are allowed.`,
   // definition
   "definition.class.unknown": () => "The definition class is not recognized.",
   "definition.id.missing": (a) => `${a.name} is missing or not an integer.`,
@@ -100,6 +88,7 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "field.id.reserved": () => "Field IDs 0 and 1 are reserved.",
   "field.identity.missing": () => "A field needs an id and a key.",
   "field.init": (a) => `Field ${q(a.key)} could not be loaded; see the cause.`,
+  "field.key.reserved": (a) => `Field key ${q(a.key)} is reserved for system fields.`,
   "field.required": (a) => `Required field ${q(a.key)} has no value.`,
   "field.required.remove": (a) => `Required field ${q(a.key)} cannot be removed.`,
   "field.required.type": () => "A field's required setting must be true or false.",
@@ -121,7 +110,6 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   // instance
   "instance.class": () => "The input is not the expected runtime class or JSON definition.",
   // internal: RuneTree broke its own invariant.
-  "internal.builder.incomplete": (a) => `Internal: the declaration for rune ${q(a.rune)} is incomplete.`,
   "internal.child-index.key": (a) => `Internal: child ${q(a.stave)} is missing from its parent's index.`,
   "internal.child-index.mismatch": (a) => `Internal: the child index of ${q(a.path)} does not match its children.`,
   "internal.child-index.position": (a) => `Internal: child ${q(a.stave)} has index ${a.index}, expected ${a.expected}.`,
@@ -205,6 +193,8 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "portable.input.type": () => "The input must be a JSON string or a Uint8Array.",
   "portable.load": () => "The portable document could not be loaded; see the cause.",
   "portable.parse": () => "The portable document could not be parsed; see the cause.",
+  "portable.runeset.load": () => "The portable RuneSet could not be loaded; see the cause.",
+  "portable.runeset.parse": () => "The portable RuneSet could not be parsed; see the cause.",
   "portable.shape": () => "The value has an unknown member, a wrong member type or an unpaired surrogate.",
   // record
   "record.add.structure": (a) => `Adding ${q(a.stave)} would break the rune placement or count rules.`,
@@ -213,6 +203,7 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "record.branches.array": () => "A record's branches must be an array.",
   "record.build": (a) => `Record ${q(a.stave)} does not fit its RuneSet; see the cause.`,
   "record.build.unknown": (a) => `Record ${q(a.stave)} could not be built for an unknown reason; see the cause.`,
+  "record.child.append-info": () => "An rtIdxN append under an indexed parent cannot carry rtInfo; the stave is assigned on insertion.",
   "record.child.construct": (a) => `Child record ${q(a.stave)} could not be built; see the cause.`,
   "record.child.depth": (a) => `Adding this child would exceed the depth limit of ${a.limit}.`,
   "record.child.duplicate": (a) => `A child named ${q(a.stave)} already exists.`,
@@ -235,6 +226,8 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "record.identity.missing": () => "A record needs a stave and a rune.",
   "record.info.invalid": (a) => `Record ${q(a.stave)} has invalid rtInfo.`,
   "record.info.name": (a) => `Record rtInfo.name ${q(a.name)} must be a valid stave.`,
+  "record.info.required": (a) =>
+    `Record ${q(a.stave)} must carry rtInfo because its rune tracks record metadata (dataInfo: true).`,
   "record.info.stave-mismatch": () => "A record's stave must equal its rtInfo.name.",
   "record.init": () => "The record data or its rune reference is not valid.",
   "record.key.format": (a) => `Key ${q(a.key)} in record ${q(a.stave)} has an invalid format.`,
@@ -248,12 +241,13 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "record.root.depth": (a) => `The data is nested deeper than ${a.limit} levels.`,
   "record.root.duplicate": (a) => `Root record ${q(a.stave)} already exists.`,
   "record.root.insert": (a) => `Root record ${q(a.stave)} could not be inserted; see the cause.`,
-  "record.root.missing": () => "The root record was not found.",
   "record.root.storage": () => "Child data must hold valid, acyclic RuneTree values.",
   "record.rune.invalid": () => "The rune reference is not valid.",
   "record.rune.mismatch": (a) => `The record names rune ${q(a.rune)}, but the supplied rune is ${q(a.expected)}.`,
   "record.shape": () => "Record data must be an object.",
   "record.structure": (a) => `Record ${q(a.stave)} does not fit the rune placement or count rules.`,
+  "record.update.info-invalid": (a) => `The rtInfo supplied to update record ${q(a.stave)} is invalid.`,
+  "record.update.info-name": (a) => `Supplied rtInfo.name ${q(a.name)} must equal the record's stave ${q(a.expected)}.`,
   "record.update.rune-mismatch": (a) =>
     `Rune ${q(a.rune)} does not match the record's rune ${q(a.expected)} (id ${a.expectedId}).`,
   "record.update.stave-mismatch": (a) => `Stave ${q(a.stave)} does not match the record's stave ${q(a.expected)}.`,
@@ -317,18 +311,11 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "runeset.create": () => "The RuneSet could not be created; see the cause.",
   "runeset.create.stored": () => "The stored RuneSet could not be created; see the cause.",
   "runeset.fields.array": () => "The RuneSet fields are missing or not an array.",
-  "runeset.fields.duplicate-id": (a) => `Field ID ${a.id} is used more than once.`,
-  "runeset.fields.duplicate-key": (a) => `Field key ${q(a.key)} is used more than once.`,
-  "runeset.fields.element": () => "Every RuneSet fields entry must be a valid field.",
-  "runeset.fields.empty": () => "The RuneSet fields must not be empty.",
   "runeset.fields.id-gap": (a) => `Field IDs run from 2 without gaps: ${q(a.key)} has ID ${a.id}, expected ${a.expected}.`,
-  "runeset.fields.not-array": () => "The RuneSet fields must be an array of fields.",
   "runeset.fields.system": () => "System fields must not be supplied in a RuneSet.",
   "runeset.fields.unique": () => "Fields must have unique keys and IDs.",
-  "runeset.frozen": () => "A frozen RuneSet cannot be changed.",
   "runeset.info": () => "The RuneSet rtInfo is not valid.",
   "runeset.lang": () => "The RuneSet language must be a string: empty or a BCP 47 language tag.",
-  "runeset.name.format": (a) => `RuneSet name ${q(a.name)} must be a valid key.`,
   "runeset.name.key": (a) => `RuneSet name ${q(a.name)} must be a valid key.`,
   "runeset.name.reserved": (a) => `${a.kind === "Field" ? "Field key" : "Rune name"} ${q(a.key)} is reserved.`,
   "runeset.normalize": () => "The RuneSet input could not be normalized; see the cause.",
@@ -336,15 +323,9 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "runeset.ref.rune": (a) => `Rune ID ${a.id} is referenced but not defined.`,
   "runeset.reuse": () => "A reusable RuneSet must be a finalized built-in that matches the definition and metadata.",
   "runeset.runes.array": () => "The RuneSet runes are missing or not an array.",
-  "runeset.runes.duplicate-id": (a) => `Rune ID ${a.id} is used more than once.`,
   "runeset.runes.duplicate-key": (a) => `RuneSet ${q(a.runeset)} has two runes with the same name.`,
-  "runeset.runes.duplicate-name": (a) => `Rune name ${q(a.name)} is used more than once.`,
-  "runeset.runes.element": () => "Every RuneSet runes entry must be a valid rune.",
-  "runeset.runes.empty": () => "The RuneSet runes must not be empty.",
   "runeset.runes.id-gap": (a) => `RuneSet ${q(a.runeset)} has gaps in its rune IDs.`,
-  "runeset.runes.not-array": () => "The RuneSet runes must be an array of runes.",
   "runeset.runes.root": () => "The generated root rune must not be supplied in a RuneSet.",
-  "runeset.runes.root-missing": () => "The RuneSet runes must include rune 0.",
   "runeset.runes.unique": () => "Runes must have unique names and IDs.",
   "runeset.schema.unknown": (a) => `RuneSet schema identifier ${q(a.schema)} is not supported.`,
   "runeset.sections.array": () => "The RuneSet fields and runes must be arrays.",
@@ -384,6 +365,7 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "tree.root.delete-structure": () => "The deletion would break the root placement or count rules.",
   "tree.root.structure": () => "The root records break the placement or count rules.",
   "tree.structure.prepare": (a) => `The ${a.operation} edit could not be prepared; see the cause.`,
+  "tree.update.root": () => "The document root is not a record and cannot be updated; give a record path.",
   // uuid
   "uuid.compact.format": () => "The value is not a canonical compact UUID.",
   "uuid.compact.input": () => "The value must be a UUID v4 or the nil UUID.",
@@ -397,6 +379,7 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "value.boundary": () => "The field input is outside ordinary JSON data.",
   "value.builtin": () => "The built-in field input check failed.",
   "value.collection.member": () => "Field collections must hold ordinary primitive members.",
+  "value.collection.sparse": () => "Input arrays must not have holes.",
   "value.copy": () => "The input must be ordinary data that can be copied.",
   "value.depth": () => "The input has an unsupported value or is nested too deeply.",
   "value.member-name": () => "The input has an unsupported member name.",
@@ -405,8 +388,38 @@ export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
   "value.prototype-or-cycle": () => "The input has an unsupported prototype or a cycle.",
   "value.submitted.property": () => "The submitted data has an unsupported member.",
   "value.submitted.prototype": () => "The submitted data has an unsupported prototype or a cycle.",
+  "value.submitted.record": () => "The submitted data must be a single record object, not an array.",
   "value.submitted.unsupported": () => "The submitted data has an unsupported value.",
   "value.unsupported": () => "The input has an unsupported value.",
   // verify
   "verify.keys": (a) => `Required members are missing or invalid: ${a.keys ?? "(not listed)"}.`
 };
+
+/**
+ * One readable sentence per rule owned by `runetree-utils/builder` (moved from core with the builder in 0.9.5-beta.1).
+ * Keys and argument names match `src/builder/error-rules.json`; a test fails when they drift.
+ */
+export const BUILDER_RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
+  "builder.constraint.type": (a) => `A constraint is not compatible with field type ${q(a.type)}.`,
+  "builder.entries.empty": () => "defineRuneSet needs at least one rune entry.",
+  "builder.entry.multiple": () => "Each defineRuneSet entry must declare exactly one rune.",
+  "builder.entry.shape": () => "Each defineRuneSet entry must be an object holding one rune.",
+  "builder.field.constraint-conflict": (a) => `Field ${q(a.key)} is declared with different constraints on different runes.`,
+  "builder.field.length-default": (a) =>
+    `Field ${q(a.key)} has the default minLength ${q(a.min)}, which is greater than its maxLength ${q(a.max)}; declare min as well.`,
+  "builder.field.required-conflict": (a) => `Field ${q(a.key)} is declared both required and optional on different runes.`,
+  "builder.field.type-conflict": (a) => `Field ${q(a.key)} is declared with different types on different runes.`,
+  "builder.name.format": () => "The RuneSet name must be a valid stave key.",
+  "builder.rule.conflict": (a) => `Rune ${q(a.rune)} sets ${q(a.option)}, which conflicts with its rule ${q(a.rule)}.`,
+  "builder.rule.unknown": (a) => `Rune ${q(a.rune)} uses an unknown rule shorthand.`,
+  "builder.rune.declaration": (a) => `Rune ${q(a.rune)} has an invalid declaration.`,
+  "builder.rune.duplicate": (a) => `Rune ${q(a.rune)} is declared more than once.`,
+  "builder.rune.format": (a) => `Rune name ${q(a.rune)} has an invalid format.`,
+  "builder.rune.relation-conflict": (a) => `Rune ${q(a.rune)} declares both ${a.pair}; use only one of them.`,
+  "builder.rune.reserved": (a) => `Rune name ${q(a.rune)} is reserved.`,
+  "builder.rune.unknown-ref": (a) => `Rune ${q(a.from)} refers to rune ${q(a.rune)}, which is not declared.`,
+  "internal.builder.incomplete": (a) => `Internal: the declaration for rune ${q(a.rune)} is incomplete.`,
+};
+
+/** Every rule this package can explain: core rules and builder rules. */
+export const RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {...CORE_RULE_MESSAGES, ...BUILDER_RULE_MESSAGES};

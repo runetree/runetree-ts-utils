@@ -1,12 +1,12 @@
-name: npm alpha release
+name: npm beta release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact alpha version from package.json
+        description: Exact beta version from package.json
         required: true
-        default: 0.9.4-alpha.1
+        default: 0.9.5-beta.2
         type: string
       publish:
         description: Publish the qualified tarball (requires configured trusted publisher)
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: npm-alpha-release
+  group: npm-beta-release
   cancel-in-progress: false
 
 jobs:
@@ -53,7 +53,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
       - name: Preview exact archive without rebuilding
-        run: npm publish ./tmp/release/package/package.tgz --dry-run --ignore-scripts --tag alpha --access public
+        run: npm publish ./tmp/release/package/package.tgz --dry-run --ignore-scripts --tag beta --access public
       - name: Publish exact qualified archive
         if: inputs.publish
-        run: npm publish ./tmp/release/package/package.tgz --ignore-scripts --tag alpha --access public --provenance
+        run: npm publish ./tmp/release/package/package.tgz --ignore-scripts --tag beta --access public --provenance

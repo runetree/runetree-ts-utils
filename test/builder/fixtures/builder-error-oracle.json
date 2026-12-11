@@ -1,0 +1,622 @@
+{
+  "errors": {
+    "name.format.short": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.name.format",
+      "code": "invalid_jd",
+      "rule": "builder.name.format",
+      "frozen": true
+    },
+    "name.format.number": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.name.format",
+      "code": "invalid_jd",
+      "rule": "builder.name.format",
+      "frozen": true
+    },
+    "entries.empty": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.entries.empty",
+      "code": "invalid_jd",
+      "rule": "builder.entries.empty",
+      "frozen": true
+    },
+    "entries.not-array": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.entries.empty",
+      "code": "invalid_jd",
+      "rule": "builder.entries.empty",
+      "frozen": true
+    },
+    "entry.shape.null": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.entry.shape",
+      "code": "invalid_jd",
+      "rule": "builder.entry.shape",
+      "frozen": true
+    },
+    "entry.shape.array": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.entry.shape",
+      "code": "invalid_jd",
+      "rule": "builder.entry.shape",
+      "frozen": true
+    },
+    "entry.shape.string": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.entry.shape",
+      "code": "invalid_jd",
+      "rule": "builder.entry.shape",
+      "frozen": true
+    },
+    "entry.multiple.two": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.entry.multiple",
+      "code": "invalid_jd",
+      "rule": "builder.entry.multiple",
+      "frozen": true
+    },
+    "entry.multiple.none": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.entry.multiple",
+      "code": "invalid_jd",
+      "rule": "builder.entry.multiple",
+      "frozen": true
+    },
+    "rune.declaration.null": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.declaration: rune=task",
+      "code": "invalid_jd",
+      "rule": "builder.rune.declaration",
+      "args": {
+        "rune": "task"
+      },
+      "frozen": true
+    },
+    "rune.declaration.array": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.declaration: rune=task",
+      "code": "invalid_jd",
+      "rule": "builder.rune.declaration",
+      "args": {
+        "rune": "task"
+      },
+      "frozen": true
+    },
+    "rune.duplicate": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.duplicate: rune=task",
+      "code": "duplicate_key",
+      "rule": "builder.rune.duplicate",
+      "args": {
+        "rune": "task"
+      },
+      "frozen": true
+    },
+    "definition.keys.unknown": {
+      "name": "RuneTreeError",
+      "message": "[runetree] definition.keys.unknown: keys=\"bogus,other\"",
+      "code": "invalid_jd",
+      "rule": "definition.keys.unknown",
+      "args": {
+        "keys": "bogus,other"
+      },
+      "context": {
+        "operation": "Verify",
+        "jdType": "Rune declaration task"
+      },
+      "frozen": true
+    },
+    "relation-conflict.branches": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.relation-conflict: rune=task pair=canContain/branches",
+      "code": "invalid_jd",
+      "rule": "builder.rune.relation-conflict",
+      "args": {
+        "rune": "task",
+        "pair": "canContain/branches"
+      },
+      "context": {
+        "runeName": "task",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "relation-conflict.parents": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.relation-conflict: rune=task pair=mustBeInside/parents",
+      "code": "invalid_jd",
+      "rule": "builder.rune.relation-conflict",
+      "args": {
+        "rune": "task",
+        "pair": "mustBeInside/parents"
+      },
+      "context": {
+        "runeName": "task",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "rule.unknown.name": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rule.unknown: rune=task",
+      "code": "invalid_jd",
+      "rule": "builder.rule.unknown",
+      "args": {
+        "rune": "task"
+      },
+      "frozen": true
+    },
+    "rule.unknown.type": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rule.unknown: rune=task",
+      "code": "invalid_jd",
+      "rule": "builder.rule.unknown",
+      "args": {
+        "rune": "task"
+      },
+      "frozen": true
+    },
+    "rule.conflict.min": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rule.conflict: rune=task option=minCount rule=req",
+      "code": "invalid_jd",
+      "rule": "builder.rule.conflict",
+      "args": {
+        "rune": "task",
+        "option": "minCount",
+        "rule": "req"
+      },
+      "frozen": true
+    },
+    "rule.conflict.keys": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rule.conflict: rune=task option=childKeys rule=list",
+      "code": "invalid_jd",
+      "rule": "builder.rule.conflict",
+      "args": {
+        "rune": "task",
+        "option": "childKeys",
+        "rule": "list"
+      },
+      "frozen": true
+    },
+    "rune.reserved.root": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.reserved: rune=root",
+      "code": "invalid_jd",
+      "rule": "builder.rune.reserved",
+      "args": {
+        "rune": "root"
+      },
+      "context": {
+        "runeName": "root",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "rune.reserved.zero": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.reserved: rune=0",
+      "code": "invalid_jd",
+      "rule": "builder.rune.reserved",
+      "args": {
+        "rune": "0"
+      },
+      "context": {
+        "runeName": "0",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "rune.format.empty": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.format: rune=\"\"",
+      "code": "invalid_jd",
+      "rule": "builder.rune.format",
+      "args": {
+        "rune": ""
+      },
+      "context": {
+        "runeName": "",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "rune.format.space": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.format: rune=\"a task\"",
+      "code": "invalid_jd",
+      "rule": "builder.rune.format",
+      "args": {
+        "rune": "a task"
+      },
+      "context": {
+        "runeName": "a task",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "unknown-ref.branch": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.unknown-ref: rune=ghost from=task",
+      "code": "invalid_jd",
+      "rule": "builder.rune.unknown-ref",
+      "args": {
+        "rune": "ghost",
+        "from": "task"
+      },
+      "context": {
+        "runeName": "task",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "unknown-ref.parent": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.unknown-ref: rune=ghost from=task",
+      "code": "invalid_jd",
+      "rule": "builder.rune.unknown-ref",
+      "args": {
+        "rune": "ghost",
+        "from": "task"
+      },
+      "context": {
+        "runeName": "task",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "unknown-ref.extends": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.rune.unknown-ref: rune=ghost from=task",
+      "code": "invalid_jd",
+      "rule": "builder.rune.unknown-ref",
+      "args": {
+        "rune": "ghost",
+        "from": "task"
+      },
+      "context": {
+        "runeName": "task",
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "field.type-conflict": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.field.type-conflict: key=title",
+      "code": "invalid_jd",
+      "rule": "builder.field.type-conflict",
+      "args": {
+        "key": "title"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "field.required-conflict": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.field.required-conflict: key=title",
+      "code": "invalid_jd",
+      "rule": "builder.field.required-conflict",
+      "args": {
+        "key": "title"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "field.constraint-conflict": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.field.constraint-conflict: key=title",
+      "code": "invalid_jd",
+      "rule": "builder.field.constraint-conflict",
+      "args": {
+        "key": "title"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "field.length-default": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.field.length-default: key=title min=1 max=0",
+      "code": "invalid_jd",
+      "rule": "builder.field.length-default",
+      "args": {
+        "key": "title",
+        "min": 1,
+        "max": 0
+      },
+      "context": {
+        "operation": "Verify",
+        "jdType": "RuneField.title"
+      },
+      "frozen": true
+    },
+    "constraint.type.min-on-bool": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=bool",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "bool"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "constraint.type.unknown-keyword": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=str",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "str"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "constraint.type.empty-object": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=str",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "str"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "constraint.type.enum-on-vec": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=vec2",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "vec2"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "constraint.type.bad-multiple": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=int32",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "int32"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "constraint.type.long-enum-string": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=str",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "str"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "field.null-options": {
+      "name": "TypeError",
+      "message": "Cannot read properties of null (reading 'type')"
+    },
+    "core.constraint.order": {
+      "name": "RuneTreeError",
+      "message": "[runetree] runeset.normalize",
+      "code": "invalid_jd",
+      "rule": "runeset.normalize",
+      "context": {
+        "jdType": "RuneSet",
+        "operation": "new"
+      },
+      "frozen": true,
+      "cause": {
+        "name": "RuneTreeError",
+        "message": "[runetree] constraint.count.order: key=title minKey=minLength min=10 maxKey=maxLength max=5",
+        "code": "invalid_jd",
+        "rule": "constraint.count.order",
+        "args": {
+          "key": "title",
+          "minKey": "minLength",
+          "min": 10,
+          "maxKey": "maxLength",
+          "max": 5
+        },
+        "context": {
+          "operation": "Verify",
+          "jdType": "RuneField.title"
+        },
+        "frozen": true
+      }
+    },
+    "core.extends.cycle": {
+      "name": "RuneTreeError",
+      "message": "[runetree] runeset.normalize",
+      "code": "invalid_jd",
+      "rule": "runeset.normalize",
+      "context": {
+        "jdType": "RuneSet",
+        "operation": "new"
+      },
+      "frozen": true,
+      "cause": {
+        "name": "RuneTreeError",
+        "message": "[runetree] rune.extend.cycle",
+        "code": "invalid_jd",
+        "rule": "rune.extend.cycle",
+        "frozen": true
+      }
+    },
+    "core.count.order": {
+      "name": "RuneTreeError",
+      "message": "[runetree] runeset.normalize",
+      "code": "invalid_jd",
+      "rule": "runeset.normalize",
+      "context": {
+        "jdType": "RuneSet",
+        "operation": "new"
+      },
+      "frozen": true,
+      "cause": {
+        "name": "RuneTreeError",
+        "message": "[runetree] rune.count.order",
+        "code": "invalid_jd",
+        "rule": "rune.count.order",
+        "context": {
+          "operation": "Verify",
+          "jdType": "Rune.task"
+        },
+        "frozen": true
+      }
+    },
+    "core.child-keys": {
+      "name": "RuneTreeError",
+      "message": "[runetree] runeset.normalize",
+      "code": "invalid_jd",
+      "rule": "runeset.normalize",
+      "context": {
+        "jdType": "RuneSet",
+        "operation": "new"
+      },
+      "frozen": true,
+      "cause": {
+        "name": "RuneTreeError",
+        "message": "[runetree] rune.child-keys",
+        "code": "invalid_jd",
+        "rule": "rune.child-keys",
+        "context": {
+          "operation": "Verify",
+          "jdType": "Rune.task"
+        },
+        "frozen": true
+      }
+    },
+    "core.unknown-type": {
+      "name": "RuneTreeError",
+      "message": "[runetree] runeset.normalize",
+      "code": "invalid_jd",
+      "rule": "runeset.normalize",
+      "context": {
+        "jdType": "RuneSet",
+        "operation": "new"
+      },
+      "frozen": true,
+      "cause": {
+        "name": "RuneTreeError",
+        "message": "[runetree] field.type.unknown: type=nonsense",
+        "code": "invalid_jd",
+        "rule": "field.type.unknown",
+        "args": {
+          "type": "nonsense"
+        },
+        "context": {
+          "operation": "Verify",
+          "jdType": "RuneField"
+        },
+        "frozen": true
+      }
+    },
+    "compile.min-on-bool": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=bool",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "bool"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "compile.bad-constraint": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=str",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "str"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    },
+    "compile.enum-on-vec": {
+      "name": "RuneTreeError",
+      "message": "[runetree] builder.constraint.type: type=vec3",
+      "code": "invalid_jd",
+      "rule": "builder.constraint.type",
+      "args": {
+        "type": "vec3"
+      },
+      "context": {
+        "operation": "defineRuneSet"
+      },
+      "frozen": true
+    }
+  },
+  "values": {
+    "normalize": [
+      "str",
+      "numb",
+      "numb",
+      "bool",
+      "int32",
+      "int32",
+      "uint32",
+      "uuid",
+      "Date",
+      "whatever"
+    ],
+    "compile": [
+      null,
+      {
+        "minLength": 2
+      },
+      {
+        "maximum": 9
+      },
+      {
+        "enum": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      {
+        "maxProperties": 3
+      },
+      {
+        "const": 4,
+        "multipleOf": 2
+      },
+      {
+        "maximum": 5,
+        "minimum": 1
+      }
+    ]
+  }
+}

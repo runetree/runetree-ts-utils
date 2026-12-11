@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2023-2026 Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
-import {normalizeFieldType, RuneFieldType} from "runetree";
+import {RuneFieldType} from "runetree";
+import {normalizeFieldType} from "../builder/builder-constraints.js";
 
 /** Field types a user may assign; `stave` and `rune` are reserved built-in fields. */
 export const USER_FIELD_TYPES: readonly RuneFieldType[] = Object.freeze(

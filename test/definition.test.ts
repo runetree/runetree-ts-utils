@@ -3,14 +3,15 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {describe, expect, it} from "vitest";
 import {
-  DEFAULT_PROCESSING_LIMITS, RUNE_SET_SCHEMA, RUNETREE_SCHEMA, tryCreatePortableRuneTree, tryCreateRuneSet, tryLoadSchemaDocument,
+  DEFAULT_PROCESSING_LIMITS, RUNE_SET_SCHEMA, RUNETREE_SCHEMA, createInfoJD, isInfo, tryCreatePortableRuneTree, tryCreateRuneSet, tryLoadSchemaDocument,
   type Info, type RuneSetJD
 } from "runetree";
 import {canonicalJson} from "../src/runesets/canonical.js";
 import {
   DEFINITION_WRAPPER_DEPTH, decodeRuneSet, encodeRuneSet, maximumDefinitionRecords, measureDefinitionRecord
 } from "../src/runesets/definition-codec.js";
-import {definitionDraftDocumentJson, definitionDraftRuneSetJson, definitionDocumentRecord} from "./definition-fixtures.js";
+import {DEFINITION_RECORD_INFO, definitionDraftDocumentJson, definitionDraftRuneSetJson, definitionDocumentRecord} from "./definition-fixtures.js";
+import {definitionDocumentRecord as publishedDocumentRecord} from "../src/runesets/definition-resource.js";
 import {rulesDigest} from "../src/runesets/rules-digest.js";
 import {composeVocabulary, definitionVocabulary} from "../src/runesets/vocabulary.js";
 import {ContractError} from "../src/shared/error.js";
@@ -27,9 +28,12 @@ function sample(): RuneSetJD {
     $id: RUNE_SET_SCHEMA,
     rtInfo: info("SampleNotes", "00000000-0000-4000-8000-000000000011"),
     fields: [
-      {id: 2, key: "title", type: "str", required: false, constraint: {}},
-      {id: 3, key: "rank", type: "numb", constraint: {minimum: 0, enum: [1, "1", false]}},
-      {id: 4, key: "note", type: "str"}
+      {id: 2, key: "title", type: "str", required: false},
+      {id: 3, key: "rank", type: "numb", constraint: {minimum: 0, enum: [1, 2.5]}},
+      {id: 4, key: "note", type: "str"},
+      // String and boolean constraint slots (RTJ v1 enum choices must match their field type).
+      {id: 5, key: "label", type: "str", constraint: {enum: ["one", "two"]}},
+      {id: 6, key: "flag", type: "bool", constraint: {const: false}}
     ],
     runes: [
       {id: 1, name: "baseNote", fields: [2], childIds: [3, 2], props: {}},
@@ -51,13 +55,34 @@ describe("RuneSet Definition vocabulary", () => {
     expect(tryCreatePortableRuneTree(document).ok).toBe(true);
     expect(readFileSync(path.join(draftDir, "schema.rtj"), "utf8")).toBe(definitionDraftRuneSetJson());
     expect(readFileSync(path.join(draftDir, "definition.rtj"), "utf8")).toBe(definitionDraftDocumentJson());
-    expect(document.data[0]?.rtInfo).toBeUndefined();
+    // The RuneSetDefinition rune tracks metadata, so the stored record must carry record rtInfo.
+    expect(document.data[0]?.rtInfo).toEqual(DEFINITION_RECORD_INFO);
+    const withoutInfo = structuredClone(document);
+    delete withoutInfo.data[0].rtInfo;
+    expect(tryCreatePortableRuneTree(withoutInfo).ok).toBe(false);
     const decoded = decodeRuneSet(encodeRuneSet(runeSet));
     expect(decoded.ok).toBe(true);
     if (decoded.ok) {
       expect(canonicalJson(decoded.value)).toBe(canonicalJson(runeSet));
       expect(rulesDigest(decoded.value)).toBe(rulesDigest(runeSet));
     }
+  });
+
+  it("gives a published definition record fresh compact metadata unless fixed metadata is supplied", () => {
+    const source = sample();
+    const generated = publishedDocumentRecord(source);
+    // The RuneSetDefinition rune tracks record metadata (dataInfo: true): compact identity named by the stave.
+    expect(generated.rtInfo?.name).toBe(generated.stave);
+    expect(isInfo(generated.rtInfo as Info, true)).toBe(true);
+    expect(generated.rtInfo?.uniqId).not.toBe(source.rtInfo.uniqId);
+    const fixed = publishedDocumentRecord(source, DEFINITION_RECORD_INFO);
+    expect(fixed.rtInfo).toEqual(DEFINITION_RECORD_INFO);
+    expect(fixed.rtInfo).not.toBe(DEFINITION_RECORD_INFO);
+    const {rtInfo: generatedInfo, ...generatedRest} = generated, {rtInfo: fixedInfo, ...fixedRest} = fixed;
+    expect(generatedInfo).not.toEqual(fixedInfo);
+    expect(generatedRest).toEqual(fixedRest);
+    const document = {$id: RUNETREE_SCHEMA, rtInfo: createInfoJD("definitions.rtj"), runeSet: definitionVocabulary(), data: [generated]};
+    expect(tryCreatePortableRuneTree(document).ok).toBe(true);
   });
 
   it("keeps the encoded wrapper inside the core depth and record budgets", () => {
@@ -83,13 +108,14 @@ describe("RuneSet Definition vocabulary", () => {
     expect(decoded.value.runes[1]?.extendIds).toEqual([1]);
     expect(decoded.value.runes[0]?.childIds).toEqual([3, 2]);
     expect(decoded.value.fields[0]?.required).toBe(false);
-    expect(decoded.value.fields[0]?.constraint).toEqual({});
+    expect(decoded.value.fields[0]?.constraint).toBeUndefined();
     expect(decoded.value.runes[0]?.props).toEqual({});
-    expect(decoded.value.fields[1]?.constraint).toEqual({minimum: 0, enum: [1, "1", false]});
+    expect(decoded.value.fields[1]?.constraint).toEqual({minimum: 0, enum: [1, 2.5]});
+    expect(decoded.value.fields[3]?.constraint).toEqual({enum: ["one", "two"]});
+    expect(decoded.value.fields[4]?.constraint).toEqual({const: false});
     expect(rulesDigest(decoded.value)).toBe(rulesDigest(source));
     const omitted = structuredClone(source);
     delete omitted.fields[0]?.required;
-    delete omitted.fields[0]?.constraint;
     expect(canonicalJson(omitted)).not.toBe(canonicalJson(source));
     expect(rulesDigest(omitted)).toBe(rulesDigest(source));
   });
@@ -120,7 +146,7 @@ describe("RuneSet Definition vocabulary", () => {
     expect(runeSet.runes.map((rune) => rune.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
     const described = definitionVocabulary();
     const loaded = tryCreatePortableRuneTree({
-      $id: RUNETREE_SCHEMA[0],
+      $id: RUNETREE_SCHEMA,
       rtInfo: info("ComposedDraft.rtj", "00000000-0000-4000-8000-000000000012"),
       runeSet,
       data: [

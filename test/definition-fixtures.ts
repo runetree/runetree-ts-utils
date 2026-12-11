@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {RUNETREE_SCHEMA, type Info, type RuneDataJD, type RuneSetJD, type RuneTreeJD} from "runetree";
-import {encodeRuneSet} from "../src/runesets/definition-codec.js";
+import {definitionDocumentRecord as encodeDocumentRecord} from "../src/runesets/definition-resource.js";
 import {DEFINITION_EPOCH, DEFINITION_RUNESET_INFO, definitionVocabulary} from "../src/runesets/vocabulary.js";
 
 export const DEFINITION_DOCUMENT_INFO: Info = {
@@ -16,17 +16,23 @@ export function definitionDraftRuneSet(): RuneSetJD {
   return definitionVocabulary(DEFINITION_RUNESET_INFO);
 }
 
-/** Drop node metadata so a definition record can sit in a portable document. */
+/** Fixed record metadata for the published draft: the RuneSetDefinition rune requires record rtInfo (dataInfo: true). */
+export const DEFINITION_RECORD_INFO: Info = {
+  name: "definition",
+  uniqId: "wP_uAAAAQACAAAAAAAAA0w",
+  created: DEFINITION_EPOCH,
+  modified: DEFINITION_EPOCH
+};
+
+/** The published definitionDocumentRecord with fixed record metadata, so the draft document is deterministic. */
 export function definitionDocumentRecord(definition: RuneSetJD): RuneDataJD {
-  const record = encodeRuneSet(definition);
-  delete record.rtInfo;
-  return record;
+  return encodeDocumentRecord(definition, DEFINITION_RECORD_INFO);
 }
 
 export function definitionDraftDocument(): RuneTreeJD {
   const runeSet = definitionDraftRuneSet();
   return {
-    $id: RUNETREE_SCHEMA[0] ?? "",
+    $id: RUNETREE_SCHEMA,
     rtInfo: {...DEFINITION_DOCUMENT_INFO},
     runeSet,
     data: [definitionDocumentRecord(runeSet)]
@@ -34,7 +40,7 @@ export function definitionDraftDocument(): RuneTreeJD {
 }
 
 export function definitionDraftRuneSetJson(): string {
-  return `${JSON.stringify({$id: RUNETREE_SCHEMA[0], rtInfo: {...DEFINITION_DOCUMENT_INFO}, runeSet: definitionDraftRuneSet(), data: []}, null, 2)}\n`;
+  return `${JSON.stringify({$id: RUNETREE_SCHEMA, rtInfo: {...DEFINITION_DOCUMENT_INFO}, runeSet: definitionDraftRuneSet(), data: []}, null, 2)}\n`;
 }
 
 export function definitionDraftDocumentJson(): string {

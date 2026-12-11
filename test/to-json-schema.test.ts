@@ -9,7 +9,6 @@ import {
   RUNETREE_SCHEMA,
   RUNE_SET_SCHEMA,
   createInfoJD,
-  defineRuneSet,
   tryCreatePortableRuneTree,
   tryCreateRuneSet,
   type IRuneSet,
@@ -17,6 +16,7 @@ import {
   type RuneJD,
   type RuneSetJD
 } from "runetree";
+import {defineRuneSet} from "../src/builder/index.js";
 import {
   ContractError,
   runeSetToJsonSchema,
@@ -55,7 +55,7 @@ function makeRuneSet(name: string, fields: RuneFieldJD[], runes: RuneJD[], versi
 
 function makeDoc(runeSet: RuneSetJD, data: unknown[], lang?: string): Record<string, unknown> {
   return {
-    $id: RUNETREE_SCHEMA[0],
+    $id: RUNETREE_SCHEMA,
     rtInfo: createInfoJD("test.rtj"),
     runeSet,
     data,
@@ -326,25 +326,26 @@ describe("4. rejections, indexed parent scoping, dataInfo regression, and bindRu
     // Valid: entry has named stave under namedBox and rtIdx0 under indexedBox (same rune definition!).
     const validDoc = makeDoc(rs, [
       {stave: "box_1", rune: 1, branches: [{stave: "rtIdx0", rune: 3, title: "ok"}]},
-      {stave: "named_1", rune: 2, branches: [{stave: "my_entry", rune: 3, title: "ok"}]}
+      {stave: "named_1", rune: 2, rtInfo: createInfoJD("named_1", true), branches: [{stave: "my_entry", rune: 3, title: "ok"}]}
     ]);
     expect(tryCreatePortableRuneTree(validDoc).ok).toBe(true);
     expect(validate(validDoc)).toBe(true);
 
     // Rejections:
     // Missing required field
-    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2, branches: [{stave: "my_entry", rune: 3}]}]))).toBe(false);
+    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2, rtInfo: createInfoJD("named_1", true), branches: [{stave: "my_entry", rune: 3}]}]))).toBe(false);
     // Unknown field
-    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2, branches: [{stave: "my_entry", rune: 3, title: "ok", extra: 1}]}]))).toBe(false);
+    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2, rtInfo: createInfoJD("named_1", true), branches: [{stave: "my_entry", rune: 3, title: "ok", extra: 1}]}]))).toBe(false);
     // Disallowed child rune (entry placed directly at root)
     expect(validate(makeDoc(rs, [{stave: "entry_1", rune: 3, title: "ok"}]))).toBe(false);
     // Count under (missing required child) & missing branches property
-    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2, branches: []}]))).toBe(false);
-    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2}]))).toBe(false);
+    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2, rtInfo: createInfoJD("named_1", true), branches: []}]))).toBe(false);
+    expect(validate(makeDoc(rs, [{stave: "named_1", rune: 2, rtInfo: createInfoJD("named_1", true)}]))).toBe(false);
     // Count over (3 > maxCount 2)
     expect(validate(makeDoc(rs, [{
       stave: "named_1",
       rune: 2,
+      rtInfo: createInfoJD("named_1", true),
       branches: [
         {stave: "e_1", rune: 3, title: "a"},
         {stave: "e_2", rune: 3, title: "b"},
@@ -363,9 +364,13 @@ describe("4. rejections, indexed parent scoping, dataInfo regression, and bindRu
     expect(validate(makeDoc(rs, [{
       stave: "named_1",
       rune: 2,
+      rtInfo: createInfoJD("named_1", true),
       branches: [{stave: "e_1", rune: 3, title: "a", meta: {toJSON: "nope"}}]
     }]))).toBe(false);
-    // dataInfo: true allows optional rtInfo; dataInfo: false/omitted forbids rtInfo (Decision 3).
+    // dataInfo: true requires rtInfo (RTJ v1); dataInfo: false/omitted forbids it (Decision 3).
+    const untracked = makeDoc(rs, [{stave: "named_1", rune: 2, branches: [{stave: "my_entry", rune: 3, title: "ok"}]}]);
+    expect(validate(untracked)).toBe(false);
+    expect(tryCreatePortableRuneTree(untracked).ok).toBe(false);
     expect(validate(makeDoc(rs, [{
       stave: "named_1",
       rune: 2,
@@ -648,20 +653,29 @@ describe("9 & 10. tier 1 rejection vs tier 2 preservation", () => {
     expect(valEmpty({rune: 1, stave: "i_1", empty: "a"})).toBe(false);
   });
 
-  it("preserves tier 2 valid-but-unusable definitions, mixed scalar enums, and zero-min collection enums", () => {
+  it("preserves the remaining valid-but-unusable definitions and rejects former tier 2 ones before conversion", () => {
+    // Since rtj-v1-2026-12-08 core rejects these at declaration, so the converter never sees them.
+    const formerTier2: RuneFieldJD[] = [
+      {id: 2, key: "emptyInt", type: "int32", required: false, constraint: {minimum: 0.2, maximum: 0.8}},
+      {id: 2, key: "oddHex", type: "hex", required: false, constraint: {minLength: 3, maxLength: 3}},
+      {id: 2, key: "oneB64", type: "base64url", required: false, constraint: {minLength: 1, maxLength: 1}},
+      {id: 2, key: "threeBools", type: "ary-bool", required: false, constraint: {uniqueItems: true, minItems: 3}},
+      {id: 2, key: "mixedEnum", type: "numb", required: false, constraint: {enum: [1, "1"]}},
+      {id: 2, key: "zeroMinCol", type: "ary-str", required: false, constraint: {enum: [123], minItems: 0}}
+    ];
+    for (const field of formerTier2) {
+      const former = makeRuneSet("former_tier2", [field], [{id: 1, name: "item", parentIds: [0], fields: [2]}]);
+      expect(tryCreateRuneSet(former).ok, field.key).toBe(false);
+      expect(() => runeSetToJsonSchema(former, {target: "records", rootRune: "item"}), field.key).toThrow();
+    }
+
     const rs = deepFreeze(makeRuneSet(
       "tier2_rs",
       [
-        {id: 2, key: "emptyInt", type: "int32", required: false, constraint: {minimum: 0.2, maximum: 0.8}},
-        {id: 3, key: "emptyMult", type: "numb", required: false, constraint: {minimum: 1, maximum: 4, multipleOf: 5}},
-        {id: 4, key: "oddHex", type: "hex", required: false, constraint: {minLength: 3, maxLength: 3}},
-        {id: 5, key: "oneB64", type: "base64url", required: false, constraint: {minLength: 1, maxLength: 1}},
-        {id: 6, key: "threeBools", type: "ary-bool", required: false, constraint: {uniqueItems: true, minItems: 3}},
-        {id: 7, key: "equalStr", type: "str", required: true, constraint: {minLength: 3, maxLength: 3}},
-        {id: 8, key: "mixedEnum", type: "numb", required: false, constraint: {enum: [1, "1"]}},
-        {id: 9, key: "zeroMinCol", type: "ary-str", required: false, constraint: {enum: [123], minItems: 0}}
+        {id: 2, key: "emptyMult", type: "numb", required: false, constraint: {minimum: 1, maximum: 4, multipleOf: 5}},
+        {id: 3, key: "equalStr", type: "str", required: true, constraint: {minLength: 3, maxLength: 3}}
       ],
-      [{id: 1, name: "item", parentIds: [0], fields: [2, 3, 4, 5, 6, 7, 8, 9]}]
+      [{id: 1, name: "item", parentIds: [0], fields: [2, 3]}]
     ));
     expect(tryCreateRuneSet(rs).ok).toBe(true);
 
@@ -674,21 +688,9 @@ describe("9 & 10. tier 1 rejection vs tier 2 preservation", () => {
       expect(validate({rune: 1, stave: "i_1"})).toBe(false);
       expect(validate({rune: 1, stave: "i_1", equalStr: "ab"})).toBe(false);
 
-      // Tier 2 fields reject values without widening.
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", emptyInt: 0})).toBe(false);
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", emptyInt: 0.5})).toBe(false);
+      // The empty multipleOf range rejects values without widening.
       expect(validate({rune: 1, stave: "i_1", equalStr: "abc", emptyMult: 5})).toBe(false);
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", oddHex: "abc"})).toBe(false);
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", oneB64: "A"})).toBe(false);
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", threeBools: [true, false, true]})).toBe(false);
-
-      // Mixed scalar enum: number 1 passes, string "1" rejected by numeric type.
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", mixedEnum: 1})).toBe(true);
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", mixedEnum: "1"})).toBe(false);
-
-      // Zero-minimum collection with unusable enum accepts [], rejects non-empty.
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", zeroMinCol: []})).toBe(true);
-      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", zeroMinCol: ["x"]})).toBe(false);
+      expect(validate({rune: 1, stave: "i_1", equalStr: "abc", emptyMult: 2})).toBe(false);
     }
   });
 });

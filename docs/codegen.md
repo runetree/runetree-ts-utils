@@ -18,14 +18,14 @@ console.log(source);
 
 `runeSetTypeScript(runeSet: IRuneSet, runeId?: number): string` returns exported interfaces. Omit `runeId` to include every user rune. Supply it to include that rune and its reachable child types. Pass a loaded core `IRuneSet`, rather than a raw `RuneSetJD`.
 
-The generator includes inherited fields, required/optional properties, and child-type unions. It escapes field keys and disambiguates interface names that collide or are TypeScript reserved words. Children are emitted before parents. Output is deterministic for a given schema and ordering.
+The generator includes inherited fields, required/optional properties, and reciprocal child-type unions. It escapes field keys and disambiguates interface names that collide or are TypeScript reserved words. Acyclic child graphs are emitted leaf-first, and recursive (self- or mutually recursive) child graphs are emitted as recursive interfaces. Output is deterministic for a given schema and ordering.
 
 ## What the types guarantee
 
 The interfaces describe record shapes, not the full validation contract. Dates and UUIDs remain strings; numeric ranges, string lengths, child counts, and sibling uniqueness still need core validation. `rune` is emitted as `number`, rather than a literal ID, and `branches` is optional even when the schema requires children.
 
-String and numeric scalar `const`/`enum` constraints narrow the corresponding properties to literals. Other field types use their built-in representation, such as vector tuples, arrays, and `Record<string, T>` objects.
+Scalar `const` and `enum` constraints narrow string, numeric, and boolean properties to literal types, and collection `enum` constraints narrow array items and `Record<string, T>` values. Other field types use their built-in representation, such as vector tuples, arrays, and `Record<string, T>` objects. When `dataInfo` is enabled, `rtInfo` matches core's four-key `Info` shape.
 
-Recursive child graphs currently throw `ContractError("UNSUPPORTED")`, even though TypeScript can express recursive interfaces. An unavailable requested rune throws `INVALID_VALUE`. `ContractError` is re-exported by this entry.
+Passing a non-`IRuneSet` value throws `ContractError("MALFORMED")`, and an unavailable requested rune throws `ContractError("INVALID_VALUE")`. `ContractError` is re-exported by this entry.
 
 [Back to the package guide](../README.md)

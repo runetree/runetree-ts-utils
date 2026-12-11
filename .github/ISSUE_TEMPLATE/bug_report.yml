@@ -24,7 +24,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: "runetree-utils 0.9.4-alpha.1, runetree 0.9.4-alpha.1, Node 22.x"
+      placeholder: "runetree-utils 0.9.5-beta.2, runetree 0.9.5-beta.2, Node 22.x"
     validations:
       required: true
   - type: textarea

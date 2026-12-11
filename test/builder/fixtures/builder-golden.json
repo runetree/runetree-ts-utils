@@ -1,0 +1,813 @@
+{
+  "readme": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "done",
+        "type": "bool",
+        "required": true
+      },
+      {
+        "id": 3,
+        "key": "name",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 4,
+        "key": "title",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "task",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          2,
+          4
+        ]
+      },
+      {
+        "id": 2,
+        "name": "taskList",
+        "fields": [
+          3
+        ],
+        "childIds": [
+          1
+        ],
+        "childKeys": "indexed"
+      }
+    ]
+  },
+  "compatibilityNotes": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "text",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 3,
+        "key": "url",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "image",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          3
+        ]
+      },
+      {
+        "id": 2,
+        "name": "page",
+        "childIds": [
+          1,
+          3
+        ],
+        "childKeys": "indexed"
+      },
+      {
+        "id": 3,
+        "name": "paragraph",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          2
+        ]
+      }
+    ]
+  },
+  "compatibilityCustom": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "title",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "entry",
+        "fields": [
+          2
+        ]
+      }
+    ]
+  },
+  "rtjFormatDue": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "done",
+        "type": "bool",
+        "required": true
+      },
+      {
+        "id": 3,
+        "key": "due",
+        "type": "date",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 4,
+        "key": "name",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 5,
+        "key": "title",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "task",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "id": 2,
+        "name": "taskList",
+        "fields": [
+          4
+        ],
+        "childIds": [
+          1
+        ],
+        "childKeys": "indexed"
+      }
+    ]
+  },
+  "ruleMatrix": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [],
+    "runes": [
+      {
+        "id": 1,
+        "name": "board",
+        "childIds": [
+          3
+        ],
+        "minCount": 1,
+        "maxCount": 1,
+        "childKeys": "indexed"
+      },
+      {
+        "id": 2,
+        "name": "cell",
+        "parentIds": [
+          3
+        ],
+        "minCount": 1
+      },
+      {
+        "id": 3,
+        "name": "row",
+        "parentIds": [
+          1
+        ],
+        "childIds": [
+          2
+        ],
+        "minCount": 1,
+        "childKeys": "indexed"
+      }
+    ]
+  },
+  "structuresQuick": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [],
+    "runes": [
+      {
+        "id": 1,
+        "name": "entry",
+        "parentIds": [
+          2
+        ],
+        "minCount": 1
+      },
+      {
+        "id": 2,
+        "name": "queue",
+        "childIds": [
+          1
+        ],
+        "minCount": 1,
+        "maxCount": 1,
+        "childKeys": "indexed"
+      },
+      {
+        "id": 3,
+        "name": "summary",
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  },
+  "structuresReading": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "title",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "entry",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          2
+        ],
+        "minCount": 1
+      },
+      {
+        "id": 2,
+        "name": "queue",
+        "childIds": [
+          1
+        ],
+        "minCount": 1,
+        "maxCount": 1,
+        "childKeys": "indexed"
+      }
+    ]
+  },
+  "inheritance": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "extra",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 3,
+        "key": "flag",
+        "type": "bool",
+        "required": true
+      },
+      {
+        "id": 4,
+        "key": "label",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 5,
+        "key": "weight",
+        "type": "int32",
+        "required": true
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "alpha",
+        "fields": [
+          2
+        ],
+        "extendIds": [
+          2,
+          3
+        ]
+      },
+      {
+        "id": 2,
+        "name": "beta",
+        "fields": [
+          3
+        ]
+      },
+      {
+        "id": 3,
+        "name": "zeta",
+        "fields": [
+          4,
+          5
+        ]
+      }
+    ]
+  },
+  "multiParent": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "note",
+        "type": "str",
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 3,
+        "key": "text",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 4,
+        "key": "title",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "doc",
+        "fields": [
+          4
+        ],
+        "childIds": [
+          2,
+          3
+        ]
+      },
+      {
+        "id": 2,
+        "name": "para",
+        "parentIds": [
+          1,
+          3
+        ],
+        "fields": [
+          2,
+          3
+        ]
+      },
+      {
+        "id": 3,
+        "name": "sec",
+        "parentIds": [
+          1
+        ],
+        "fields": [
+          4
+        ],
+        "childIds": [
+          2
+        ]
+      }
+    ]
+  },
+  "rootAliases": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "value",
+        "type": "numb",
+        "required": true
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "leaf",
+        "parentIds": [
+          0,
+          3
+        ],
+        "fields": [
+          2
+        ]
+      },
+      {
+        "id": 2,
+        "name": "other",
+        "parentIds": [
+          0,
+          3
+        ]
+      },
+      {
+        "id": 3,
+        "name": "top",
+        "childIds": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  "codeUnitOrder": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "$cash",
+        "type": "numb",
+        "required": true
+      },
+      {
+        "id": 3,
+        "key": "Beta",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 4,
+        "key": "_hidden",
+        "type": "bool",
+        "required": true
+      },
+      {
+        "id": 5,
+        "key": "alpha",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 6,
+        "key": "beta-2",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "$dollar",
+        "fields": [
+          6
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Zulu",
+        "parentIds": [
+          0,
+          4
+        ],
+        "fields": [
+          3,
+          5
+        ]
+      },
+      {
+        "id": 3,
+        "name": "_under",
+        "parentIds": [
+          4
+        ],
+        "fields": [
+          4
+        ]
+      },
+      {
+        "id": 4,
+        "name": "alpha",
+        "fields": [
+          2,
+          5
+        ],
+        "childIds": [
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "manyFields": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "f0",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 3,
+        "key": "f1",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "id": 4,
+        "key": "f10",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 5,
+        "key": "f11",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "id": 6,
+        "key": "f12",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 7,
+        "key": "f13",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "id": 8,
+        "key": "f2",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 9,
+        "key": "f3",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "id": 10,
+        "key": "f4",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 11,
+        "key": "f5",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "id": 12,
+        "key": "f6",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 13,
+        "key": "f7",
+        "type": "int32",
+        "required": true
+      },
+      {
+        "id": 14,
+        "key": "f8",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 15,
+        "key": "f9",
+        "type": "int32",
+        "required": true
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "wide",
+        "fields": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      }
+    ]
+  },
+  "sharedConstraints": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "memo",
+        "type": "str",
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 3,
+        "key": "score",
+        "type": "int32",
+        "required": true,
+        "constraint": {
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      {
+        "id": 4,
+        "key": "tag",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64,
+          "enum": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "left",
+        "fields": [
+          3,
+          4
+        ]
+      },
+      {
+        "id": 2,
+        "name": "right",
+        "fields": [
+          2,
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  "propsAndInfo": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "fields": [
+      {
+        "id": 2,
+        "key": "name",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "file",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          2
+        ],
+        "props": {
+          "icon": "file"
+        }
+      },
+      {
+        "id": 2,
+        "name": "folder",
+        "childIds": [
+          1
+        ],
+        "dataInfo": true,
+        "props": {
+          "icon": "folder",
+          "order": 2
+        },
+        "childKeys": "indexed"
+      }
+    ]
+  }
+}

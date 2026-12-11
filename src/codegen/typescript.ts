@@ -1,10 +1,14 @@
 // SPDX-FileCopyrightText: 2023-2026 Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
-import type {IRune, IRuneField, IRuneSet} from "runetree";
+import type {IRune, IRuneField, IRuneSet, JDPrimitive} from "runetree";
 import {ContractError} from "../shared/error.js";
 
-const builtinTypes: Record<string, string> = {
+const INT32_MIN = -2147483648,
+  INT32_MAX = 2147483647,
+  UINT32_MAX = 4294967295,
+  TIMESTAMP_MS_LIMIT = 8640000000000000,
+  builtinTypes: Record<string, string> = {
     stave: "string",
     rune: "number",
     str: "string",
@@ -32,9 +36,37 @@ const builtinTypes: Record<string, string> = {
     "obj-bool": "Record<string, boolean>",
     "obj-safe-int": "Record<string, number>"
   },
+  isString = (value: unknown): value is string => typeof value === "string",
+  isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value),
+  isInteger = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value),
+  isSafeInt = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value),
+  isBoolean = (value: unknown): value is boolean => typeof value === "boolean",
   /** Scalar types whose `enum` / `const` constraint narrows the emitted type to literals. */
-  literalTypes = new Set(["str", "numb", "int32", "uint32", "safe-int", "enum-int"]),
-  identifier = /^[$_\p{ID_Start}][$‌‍\p{ID_Continue}]*$/u,
+  scalarMatchers: Record<string, (value: unknown) => boolean> = {
+    str: isString,
+    date: isString,
+    uuid: isString,
+    "uuid-v7": isString,
+    hex: isString,
+    base64url: isString,
+    numb: isFiniteNumber,
+    int32: (value) => isInteger(value) && value >= INT32_MIN && value <= INT32_MAX,
+    uint32: (value) => isInteger(value) && value >= 0 && value <= UINT32_MAX,
+    "safe-int": isSafeInt,
+    "enum-int": isInteger,
+    "timestamp-ms": (value) => isInteger(value) && Math.abs(value) <= TIMESTAMP_MS_LIMIT,
+    bool: isBoolean
+  },
+  /** Collection types whose `enum` constraint narrows array items or record values. */
+  collectionMatchers: Record<string, (value: unknown) => boolean> = {
+    "ary-str": isString,
+    "ary-num": isFiniteNumber,
+    "ary-safe-int": isSafeInt,
+    "obj-str": isString,
+    "obj-num": isFiniteNumber,
+    "obj-safe-int": isSafeInt
+  },
+  identifier = /^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u,
   reservedNames = new Set(["class", "interface", "enum", "type", "namespace", "function", "default", "export",
     "import", "extends", "implements", "new", "var", "let", "const", "return", "if", "else", "switch", "case",
     "break", "continue", "for", "while", "do", "try", "catch", "finally", "throw", "with", "delete", "typeof",
@@ -42,18 +74,75 @@ const builtinTypes: Record<string, string> = {
     "symbol", "any", "unknown", "never", "object", "bigint", "await", "yield", "eval", "arguments",
     "package", "private", "protected", "public", "static", "debugger", "undefined", "Record"]);
 
-function fieldType(field: IRuneField): string {
-  const constraint = field.constraint;
-  if (literalTypes.has(field.type) && constraint) {
-    const kind = field.type === "str" ? "string" : "number";
-    if (constraint.const !== undefined) {
-      return typeof constraint.const === kind ? JSON.stringify(constraint.const) : "never";
+function uniqueLiterals(values: readonly JDPrimitive[], matches: (value: unknown) => boolean): string[] {
+  const seen = new Set<string>(),
+    literals: string[] = [];
+  for (const value of values) {
+    if (!matches(value)) {
+      continue;
     }
-    if (constraint.enum?.length) {
-      return constraint.enum.filter((value) => typeof value === kind).map((value) => JSON.stringify(value)).join(" | ") || "never";
+    const rendered = JSON.stringify(value);
+    if (!seen.has(rendered)) {
+      seen.add(rendered);
+      literals.push(rendered);
     }
   }
+  return literals;
+}
+
+function fieldType(field: IRuneField): string {
+  const constraint = field.constraint,
+    scalarMatch = Object.hasOwn(scalarMatchers, field.type) ? scalarMatchers[field.type] : undefined;
+  if (scalarMatch && constraint) {
+    if (constraint.const !== undefined) {
+      const allowedByEnum = constraint.enum === undefined || constraint.enum.includes(constraint.const);
+      return scalarMatch(constraint.const) && allowedByEnum ? JSON.stringify(constraint.const) : "never";
+    }
+    if (constraint.enum !== undefined) {
+      const literals = uniqueLiterals(constraint.enum, scalarMatch);
+      return literals.length > 0 ? literals.join(" | ") : "never";
+    }
+  }
+  const collectionMatch = Object.hasOwn(collectionMatchers, field.type) ? collectionMatchers[field.type] : undefined;
+  if (collectionMatch && constraint?.enum !== undefined) {
+    const literals = uniqueLiterals(constraint.enum, collectionMatch),
+      member = literals.length > 0 ? literals.join(" | ") : "never";
+    if (field.type.startsWith("ary-")) {
+      return literals.length > 1 ? `(${member})[]` : `${member}[]`;
+    }
+    return `Record<string, ${member}>`;
+  }
   return Object.hasOwn(builtinTypes, field.type) ? builtinTypes[field.type] ?? "unknown" : "unknown";
+}
+
+function assertRuneSet(runeSet: unknown): asserts runeSet is IRuneSet {
+  if (runeSet === null || typeof runeSet !== "object") {
+    throw new ContractError("MALFORMED", "RuneSet must be a loaded IRuneSet instance.");
+  }
+  const candidate = <Partial<IRuneSet>>runeSet;
+  if (!Array.isArray(candidate.runes) || typeof candidate.getRune !== "function"
+    || typeof candidate.getFieldsByRune !== "function") {
+    throw new ContractError("MALFORMED", "RuneSet must be a loaded IRuneSet instance.");
+  }
+}
+
+function allowedChildIds(runeSet: IRuneSet, rune: IRune): number[] {
+  const seen = new Set<number>(),
+    children: number[] = [];
+  for (const childId of rune.childIds ?? []) {
+    if (seen.has(childId)) {
+      continue;
+    }
+    const child = runeSet.getRune(childId);
+    if (!child || child.id === 0) {
+      throw new ContractError("INVALID_VALUE", `Rune ${childId} is unavailable for TypeScript preview.`);
+    }
+    if (child.parentIds.includes(rune.id)) {
+      seen.add(childId);
+      children.push(childId);
+    }
+  }
+  return children;
 }
 
 function uniqueNames(runes: IRune[]): Map<number, string> {
@@ -77,9 +166,10 @@ function uniqueNames(runes: IRune[]): Map<number, string> {
 
 function renderRune(runeSet: IRuneSet, rune: IRune, names: Map<number, string>): string {
   const lines = [
-    "  rune: number; // fixed system value, must match the rune id",
-    "  stave: string; // fixed system value, unique among siblings"
-  ];
+      "  rune: number; // fixed system value, must match the rune id",
+      "  stave: string; // fixed system value, unique among siblings"
+    ],
+    childIds = allowedChildIds(runeSet, rune);
   for (const field of runeSet.getFieldsByRune(rune.id)) {
     if (field.id === 0 || field.id === 1) {
       continue;
@@ -87,41 +177,38 @@ function renderRune(runeSet: IRuneSet, rune: IRune, names: Map<number, string>):
     const key = identifier.test(field.key) ? field.key : JSON.stringify(field.key);
     lines.push(`  ${key}${field.required ? "" : "?"}: ${fieldType(field)};`);
   }
-  if (rune.childIds?.length) {
-    const children = rune.childIds.map((id) => names.get(id)).join(" | ");
-    lines.push(`  branches?: ${rune.childIds.length === 1 ? children : `(${children})`}[];`);
+  if (childIds.length > 0) {
+    const children = childIds.map((id) => names.get(id)).join(" | ");
+    lines.push(`  branches?: ${childIds.length === 1 ? children : `(${children})`}[];`);
   }
   if (rune.dataInfo) {
-    lines.push("  rtInfo?: { name: string; uniqId: string; created: number;"
-      + " modified: number; [key: string]: string | number | boolean | object };");
+    lines.push("  rtInfo?: { name: string; uniqId: string; created: number; modified: number };");
   }
   return `export interface ${names.get(rune.id)} {\n${lines.join("\n")}\n}`;
 }
 
-/** Render resolved rune fields as TypeScript interfaces, leaf runes first. Throws on a recursive child graph. */
+/** Render resolved rune fields as TypeScript interfaces, leaf runes first, supporting recursive child graphs. */
 export function runeSetTypeScript(runeSet: IRuneSet, runeId?: number): string {
+  assertRuneSet(runeSet);
+  if (runeId !== undefined && (typeof runeId !== "number" || !Number.isInteger(runeId))) {
+    throw new ContractError("INVALID_VALUE", `Rune ${String(runeId)} is unavailable for TypeScript preview.`);
+  }
   const runes = runeSet.runes.filter((rune) => rune.id !== 0),
     names = uniqueNames(runes),
     ordered: IRune[] = [],
-    visiting = new Set<number>(),
     visited = new Set<number>(),
     visit = (id: number): void => {
+      if (visited.has(id)) {
+        return;
+      }
       const rune = runeSet.getRune(id);
       if (!rune || !names.has(id)) {
         throw new ContractError("INVALID_VALUE", `Rune ${id} is unavailable for TypeScript preview.`);
       }
-      if (visiting.has(id)) {
-        throw new ContractError("UNSUPPORTED", `Cannot order interfaces: recursive child relationship at '${rune.name}'.`);
-      }
-      if (visited.has(id)) {
-        return;
-      }
-      visiting.add(id);
-      for (const child of rune.childIds ?? []) {
+      visited.add(id);
+      for (const child of allowedChildIds(runeSet, rune)) {
         visit(child);
       }
-      visiting.delete(id);
-      visited.add(id);
       ordered.push(rune);
     };
   for (const id of runeId === undefined ? runes.map((rune) => rune.id) : [runeId]) {

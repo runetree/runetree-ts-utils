@@ -10,10 +10,10 @@ A schema can require root nodes, so an empty data document is not always valid. 
 import {
   RUNETREE_SCHEMA,
   createInfoJD,
-  defineRuneSet,
   tryInstantiateDataDocument,
   tryLoadSchemaDocument
 } from "runetree";
+import {defineRuneSet} from "runetree-utils/builder";
 import {placeHolderData, placeHolderRune} from "runetree-utils/authoring";
 
 const runeSet = defineRuneSet("library", [
@@ -22,7 +22,7 @@ const runeSet = defineRuneSet("library", [
 ]);
 
 const schema = tryLoadSchemaDocument({
-  $id: RUNETREE_SCHEMA[0],
+  $id: RUNETREE_SCHEMA,
   rtInfo: createInfoJD("library.rtj"),
   runeSet: runeSet.toRTJ(),
   data: []
@@ -54,7 +54,7 @@ Options are `{limits?, maxNodes?}`. `limits` forwards partial core processing li
 
 Placeholder values favor `const`, then a usable `enum` member, then a type-specific default. They are valid filler, not business data. In particular, UUID defaults are deterministic: `uuid` uses nil and `uuid-v7` uses `017f22e2-79b0-7cc3-98c4-dc0c0c07398f`. They provide no uniqueness, randomness, or current timestamp.
 
-Core rejects contradictory definitions before generation, including optional or unused fields. A definition that is valid but offers no usable placeholder can fail when that value is needed. For example, an integer interval between 0.2 and 0.8 contains no integer. These failures throw `ContractError("INVALID_VALUE")`, with core errors retained as causes when applicable.
+Core rejects contradictory definitions before generation, including optional or unused fields. A definition that is valid but offers no usable placeholder can fail when that value is needed. For example, a `numb` field with `minimum: 1`, `maximum: 4`, and `multipleOf: 5` has no usable value. An integer interval between 0.2 and 0.8 is instead rejected at declaration, even for an optional or unused field. These failures throw `ContractError("INVALID_VALUE")`, with core errors retained as causes when applicable.
 
 ## Build a schema editor
 

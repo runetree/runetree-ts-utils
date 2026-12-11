@@ -24,9 +24,9 @@ async function rejection(promise: Promise<unknown>): Promise<ContractError> {
   throw new Error("Expected a rejection.");
 }
 
-describe("published core alpha adoption", () => {
-  it("uses the published initial alpha while preserving the capacity baseline", () => {
-    expect(VERSION).toBe("0.9.4-alpha.1");
+describe("published core beta adoption", () => {
+  it("uses the published beta while preserving the capacity baseline", () => {
+    expect(VERSION).toBe("0.9.5-beta.2");
     expect(idRegistry.coreLimits.version).toBe("0.9.3");
     expect(tryCreateRuneSet(contradictory()).ok).toBe(false);
   });
@@ -51,13 +51,15 @@ describe("published core alpha adoption", () => {
     }
   });
 
-  it("still converts equal bounds and tier 2 (valid but unusable) ranges", async () => {
+  it("converts equal bounds and rejects an integer range with no whole value", async () => {
     const equal = await convertJsonSchemaToRuneSet({type: "object", properties: {
       code: {type: "string", minLength: 3, maxLength: 3}}});
     expect(equal.runeSet.fields.some((field) => field.key === "code")).toBe(true);
-    const unusable = await convertJsonSchemaToRuneSet({type: "object", properties: {
-      step: {type: "integer", minimum: 0.2, maximum: 0.8}}});
-    expect(unusable.runeSet.fields.some((field) => field.key === "step")).toBe(true);
+    // Accepted as "valid but unusable" by core 0.9.3; RTJ v1 rejects it at declaration since rtj-v1-2026-12-08.
+    const error = await rejection(convertJsonSchemaToRuneSet({type: "object", properties: {
+      step: {type: "integer", minimum: 0.2, maximum: 0.8}}}));
+    expect(error.message).toMatch(/Source property '[^']*\.step' cannot become a RuneTree field/);
+    expect(error.message).toMatch(/no whole int32 value lies within minimum 0\.2 and maximum 0\.8/);
   });
 
   it("refuses to encode a contradictory definition and keeps the reason", () => {

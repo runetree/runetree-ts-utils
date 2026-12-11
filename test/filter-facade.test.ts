@@ -9,11 +9,11 @@ import {
   RuneTreeError,
   RuneTreeErrorCode,
   createInfoJD,
-  defineRuneSet,
   resultError,
   resultOk,
   type RuneSetJD
 } from "runetree";
+import {defineRuneSet} from "../src/builder/index.js";
 import {
   DIAGNOSTIC_LIMITS,
   FilterFacadeError,
@@ -87,7 +87,7 @@ function makeSampleTree() {
     ]
   };
   return new RuneTree({
-    $id: RUNETREE_SCHEMA[0],
+    $id: RUNETREE_SCHEMA,
     rtInfo: createInfoJD("ledger.rtj"),
     runeSet: rs,
     data: [
@@ -157,7 +157,7 @@ describe("filter-facade vertical slice and codecs", () => {
     expect(acct.stave).toBe("acct_1");
     expect(acct.rune).toBe("account");
     expect(acct.runeId).toBe(2);
-    expect(acct.path).toBe("acct_1");
+    expect(acct.path).toBe("/acct_1");
 
     // Read inherited filtered bigint field, slug, unmatched field, absent optional field, and detached array.
     expect(acct.getKey("counter").unwrap()).toBe(9007199254740993123456n);
@@ -178,7 +178,7 @@ describe("filter-facade vertical slice and codecs", () => {
       fieldKey: "counter",
       fieldType: "str",
       required: true,
-      path: "acct_1"
+      path: "/acct_1"
     });
 
     // Write bigint and verify stored RTJ remains pure JSON string.
@@ -265,7 +265,7 @@ describe("filter-facade vertical slice and codecs", () => {
     // Deferred structural/traversal/subscription/transaction surfaces are absent.
     const rawFacade = facade as unknown as Record<string, unknown>;
     for (const absent of [
-      "addData", "updateBranch", "deleteBranch", "renameBranch", "moveBranch",
+      "addBranch", "updateBranch", "deleteBranch", "renameBranch", "moveBranch",
       "reorderBranch", "walk", "filter", "find", "findAll", "subscribe", "manage", "data", "runeSet"
     ]) {
       expect(rawFacade[absent]).toBeUndefined();
@@ -602,7 +602,7 @@ describe("updateKeys, setKey, deleteKey, and atomicity", () => {
       {note: {fields: {alpha: {type: "string", required: false}, beta: {type: "string", required: false}}}}
     ]);
     const optTree = new RuneTree({
-      $id: RUNETREE_SCHEMA[0],
+      $id: RUNETREE_SCHEMA,
       rtInfo: createInfoJD("opt.rtj"),
       runeSet: optRs.toRTJ(),
       data: [{stave: "note_1", rune: 1, alpha: "x", beta: "y"}]
@@ -691,7 +691,7 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
     // External rename keeps same WeakMap wrapper identity and updates path/stave dynamically.
     expect(tree.renameBranch("/acct_1/entry_1", "entry_renamed").unwrap()).toBe(true);
     expect(entry.stave).toBe("entry_renamed");
-    expect(entry.path).toBe("acct_1/entry_renamed");
+    expect(entry.path).toBe("/acct_1/entry_renamed");
     expect(facade.getBranch("/acct_1/entry_renamed").unwrap()).toBe(entry);
 
     // External removal detaches old wrapper; recreated node at same path gets a fresh wrapper.
@@ -700,7 +700,8 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
     expect(entry.setKey("counter", 1n)).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
     expect(entry.updateKeys({counter: 1n})).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
 
-    expect(tree.addData("/acct_1", {stave: "entry_renamed", rune: 3, counter: "7"}).unwrap()).toBe(true);
+    const added = tree.addBranch("/acct_1", {stave: "entry_renamed", rune: 3, counter: "7"}).unwrap();
+    expect(added).toBe(tree.getBranch("/acct_1/entry_renamed").unwrap());
     const recreated = facade.getBranch("/acct_1/entry_renamed").unwrap() as FilteredNode;
     expect(recreated).not.toBe(entry);
     expect(recreated.getKey("counter").unwrap()).toBe(7n);
@@ -748,9 +749,9 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
     expect(full.checkedValues).toBe(5);
     expect(full.diagnostics).toHaveLength(3);
     expect(full.diagnostics.map((d) => `${d.path}:${d.fieldKey}`)).toEqual([
-      "acct_1:slug",
-      "acct_1/entry_1:counter",
-      "acct_1/entry_2:counter"
+      "/acct_1:slug",
+      "/acct_1/entry_1:counter",
+      "/acct_1/entry_2:counter"
     ]);
     for (const diagnostic of full.diagnostics) {
       expect(diagnostic.direction).toBe("output");
@@ -789,8 +790,8 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
 
   it("enforces UTF-16 diagnostic bounds without splitting surrogate pairs and flags truncated paths", () => {
     // Surrogate-pair safe truncation on message (512) and label (120).
-    const emojiMessage = "😀".repeat(300); // 600 UTF-16 code units
-    const emojiLabel = "😀".repeat(80); // 160 UTF-16 code units
+    const emojiMessage = "ðŸ˜€".repeat(300); // 600 UTF-16 code units
+    const emojiLabel = "ðŸ˜€".repeat(80); // 160 UTF-16 code units
     const err = new FilterFacadeError("VALIDATION", emojiMessage, {
       fieldKey: emojiLabel,
       path: "a".repeat(1200)
@@ -821,7 +822,7 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
       leaf = {stave: seg, rune: 1, branches: [leaf]};
     }
     const deepTree = new RuneTree({
-      $id: RUNETREE_SCHEMA[0],
+      $id: RUNETREE_SCHEMA,
       rtInfo: createInfoJD("deep.rtj"),
       runeSet: deepRs,
       data: [leaf as never]
@@ -854,7 +855,7 @@ describe("email suffix validation-only example filter", () => {
       runes: [{id: 1, name: "contact", parentIds: [0], fields: [2, 3, 4, 5]}]
     };
     const tree = new RuneTree({
-      $id: RUNETREE_SCHEMA[0],
+      $id: RUNETREE_SCHEMA,
       rtInfo: createInfoJD("contacts.rtj"),
       runeSet: rs,
       data: [{
@@ -904,7 +905,7 @@ describe("email suffix validation-only example filter", () => {
     expect(report.checkedValues).toBe(2);
     expect(report.diagnostics).toHaveLength(1);
     expect(report.diagnostics[0]).toMatchObject({
-      path: "alice",
+      path: "/alice",
       fieldKey: "primary_email",
       filterId: "email-suffix-str",
       direction: "output",

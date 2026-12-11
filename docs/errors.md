@@ -18,7 +18,7 @@ For a document whose `task` record has `done: "no"`, this prints the root cause 
 
 ```text
 Record of rune 'task': field 'done' is not a valid bool. [record.field.invalid]
-  docs: https://github.com/runetree/runetree-ts/blob/v0.9.4-alpha.1/docs/errors.md#record-field-invalid
+  docs: https://github.com/runetree/runetree-ts/blob/v0.9.5-beta.2/docs/errors.md#record-field-invalid
   in: Record 'rtIdx0' does not fit its RuneSet. [record.build]
   in: Document 'taskRunes.json' has records that do not fit its RuneSet. [doc.build]
 ```
@@ -33,6 +33,7 @@ Record of rune 'task': field 'done' is not a valid bool. [record.field.invalid]
 | `ruleDocsUrl(rule, docsBaseUrl?)` | Link to the rule in core's `docs/errors.md`; the anchor is the rule ID with dots replaced by hyphens. |
 | `defaultDocsBaseUrl()` | Core's `docs/errors.md` at the release tag of the installed core (`v<VERSION>`). |
 | `RULE_MESSAGES` | The catalog: one sentence builder per rule ID. |
+| `CORE_RULE_MESSAGES`, `BUILDER_RULE_MESSAGES` | The core and builder parts of the catalog. |
 
 Options: `chain` (default `true`) includes the wrapping errors; `docs` (default `false`) adds the root cause's docs link;
 `docsBaseUrl` replaces the default link base, for example with a hosted copy of the page.
@@ -44,5 +45,8 @@ Options: `chain` (default `true`) includes the wrapping errors; `docs` (default 
 - A rule the catalog does not know (core newer than this package) keeps core's compact message.
 - Branch on `error.code` and `error.context.rule` in code. The sentences are for people and can change in any release.
 
-The catalog covers every rule in `runetree/error-rules.json`, the machine-readable rule list shipped with core. A test
-fails when a rule is missing or when an entry reads different argument names than core sends.
+The catalog has two parts. `CORE_RULE_MESSAGES` covers every rule in `runetree/error-rules.json`, the machine-readable
+rule list shipped with core. `BUILDER_RULE_MESSAGES` covers the rules `runetree-utils/builder` owns (the `builder.*`
+rules and `internal.builder.incomplete`), listed in `src/builder/error-rules.json`. `RULE_MESSAGES` merges both. Tests
+fail when a rule is missing, when an entry reads different argument names than its manifest, or when a rule appears in
+both manifests. The `docs` link points into core's error page, which does not list builder rules.

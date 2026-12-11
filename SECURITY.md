@@ -2,10 +2,11 @@
 
 ## Supported versions
 
-The initial supported version is `0.9.4-alpha.1`, targeting RuneTree core `0.9.4-alpha.1`. Earlier private development versions are unsupported.
+This checkout targets `0.9.5-beta.2` with RuneTree core `0.9.5-beta.2`. The initial published `0.9.4-alpha.1` release targets core `0.9.4-alpha.1`; earlier private development versions are unsupported.
 
 | Version | Supported |
 | --- | --- |
+| `0.9.5-beta.2` checkout | Yes |
 | `0.9.4-alpha.1` | Yes |
 | Earlier private development versions | No |
 

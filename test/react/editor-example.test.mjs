@@ -49,8 +49,8 @@ test("an editor composed from the adapter renders, edits, autosaves and survives
   expect(tree.toRTJ()).toEqual(before);
   await act(() => {
     expect(tree.manage(draft => {
-      const removed = draft.remove(path);
-      draft.addData(parent, {...removed.toRTJ(true), title: "Replacement"});
+      const removed = draft.deleteBranch(path);
+      draft.addBranch(parent, {...removed.toRTJ(true), title: "Replacement"});
     }).ok).toBe(true);
   });
   expect(texts(renderer)).toContain("Replacement");

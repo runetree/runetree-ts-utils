@@ -250,14 +250,19 @@
           26
         ]
       }
-    ],
-    "version": 1
+    ]
   },
   "data": [
     {
       "stave": "definition",
       "rune": 1,
       "schemaId": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+      "rtInfo": {
+        "name": "definition",
+        "uniqId": "wP_uAAAAQACAAAAAAAAA0w",
+        "created": 1732147200000,
+        "modified": 1732147200000
+      },
       "branches": [
         {
           "stave": "field0",
@@ -554,8 +559,7 @@
             3
           ]
         }
-      ],
-      "definitionVersion": 1
+      ]
     }
   ]
 }

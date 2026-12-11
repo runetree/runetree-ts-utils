@@ -284,7 +284,9 @@ function buildRuneDef(context: BuildContext, rune: IRune): Record<string, unknow
     },
     required: string[] = ["rune", "stave"];
   if (rune.dataInfo === true) {
+    // RTJ v1: stored records of a dataInfo rune must carry their own metadata.
     properties["rtInfo"] = {$ref: `${context.defsRef}/info`};
+    required.push("rtInfo");
   }
   const fields = context.runeSet.getFieldsByRune(rune.id)
     .filter((field) => field.id >= 2)
@@ -400,7 +402,7 @@ function buildDocumentSchema(context: BuildContext, defs: Record<string, unknown
       $id: generateSchemaId(context.runeSet, digest, context.options.id),
       type: "object",
       properties: {
-        $id: {type: "string", const: RUNETREE_SCHEMA[0]},
+        $id: {type: "string", const: RUNETREE_SCHEMA},
         rtInfo: {$ref: `${context.defsRef}/info`},
         runeSet: buildRuneSetProperty(context),
         data: buildRecordArray(context, rootRunes, false, "/properties/data"),

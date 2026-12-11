@@ -22,7 +22,7 @@ console.log(rulesDigest(decoded) === rulesDigest(definition)); // true
 
 `encodeRuneSet(definition: RuneSetJD): RuneDataJD` validates a definition through core and encodes it as a record. `decodeRuneSet(record): Result<RuneSetJD>` decodes and validates it. Inspect the decode Result before using its value; `.unwrap()` opts into throwing.
 
-`definitionDocumentRecord(definition)` encodes the definition without record-level `rtInfo`, for use in a containing document. These functions return records, not complete RTJ document envelopes.
+`definitionDocumentRecord(definition, rtInfo?)` encodes the definition for use in a containing document. The RuneSetDefinition rune tracks record metadata (`dataInfo: true`), so the record carries valid record `rtInfo` (compact identity, `name` equal to the `definition` stave): pass one for deterministic output, or omit it to generate new metadata. RTJ readers reject such a record without `rtInfo`. These functions return records, not complete RTJ document envelopes.
 
 ## Compose a vocabulary
 

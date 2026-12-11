@@ -8,8 +8,8 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export const CORE_VERSION='0.9.4-alpha.1';
-export const CORE_INTEGRITY='sha512-9ys3GIe9VrXa3MmbLKX36ppWmevckinbEKF9r9JNq8v09WA4g5hQfaTcYCrzR/hCnQYEePvk/CssqCQ2HPzD4A==';
+export const CORE_VERSION='0.9.5-beta.2';
+export const CORE_INTEGRITY='sha512-CT0kOy2svgviWpFcZrRBf5MoVey0prJPTY5GtfmtUgHXb5ppTICDcm3YzSDZ+bsWI/5q5Jai8xBn9noPAL/n+Q==';
 export const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const integrity=bytes=>'sha512-'+createHash('sha512').update(bytes).digest('base64');
 const json=async file=>JSON.parse(await readFile(file,'utf8'));
@@ -40,7 +40,7 @@ export async function assertInstalledPackageFiles(consumer,name){
 export function validateArtifact(identity,bytes,report){
  assert.equal(identity.name,'runetree-utils');
  assert.equal(identity.archive,'package.tgz');
- assert.match(identity.version,/^0\.9\.4-alpha\.[1-9]\d*$/);
+ assert.match(identity.version,/^0\.9\.5-beta\.[1-9]\d*$/);
  assert.equal(sha256(bytes),identity.sha256,'Archive digest mismatch');
  assert.equal(integrity(bytes),identity.integrity,'Archive integrity mismatch');
  assert.equal(report.sha256,identity.sha256,'Report/archive mismatch');
@@ -53,7 +53,7 @@ export function validateArtifact(identity,bytes,report){
  assert.equal(report.core.integrity,CORE_INTEGRITY,'Wrong published core archive');
  assert.equal(report.runtime.core,CORE_VERSION);
  assert.equal(report.runtime.optionalPeersAbsent,true);
- assert.deepEqual([...report.runtime.neutralEntries].sort(),['runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'].sort());
+ assert.deepEqual([...report.runtime.neutralEntries].sort(),['builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'].sort());
  assert.equal(report.declarations,'passed without optional peers, then all entries');
  assert.equal(report.optionalEntries,'passed');
  assert.equal(report.clientDirectives,'preserved');
@@ -76,7 +76,7 @@ export function validateRelease(identity,bytes,report,manifest,{version,commit,r
  }
  assert.equal(manifest.peerDependencies.runetree,CORE_VERSION);
  assert.equal(manifest.devDependencies.runetree,CORE_VERSION);
- assert.equal(manifest.publishConfig.tag,'alpha');
+ assert.equal(manifest.publishConfig.tag,'beta');
  assert.equal(manifest.publishConfig.access,'public');
  assert.equal(manifest.publishConfig.registry,'https://registry.npmjs.org/');
  assert.equal(report.platform,'linux-x64','Publish the Linux-qualified archive');

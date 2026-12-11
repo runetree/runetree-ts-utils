@@ -6,10 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Pinned peer and development dependencies to published `runetree@0.9.4-alpha.1`; removed sibling-core builds from CI.
-- Added manual qualification and npm alpha release workflows that preserve the qualified archive.
+- Updated beta.2 documentation and examples, corrected placeholder failure timing, and aligned package qualification and release verification with core `0.9.5-beta.2` and the beta publication tag.
 
-## Initial alpha candidate: 0.9.4-alpha.1 (not yet published)
+- `definitionDocumentRecord(definition, rtInfo?)` now gives the encoded record valid record `rtInfo` (compact identity, `name` equal to the `definition` stave) instead of stripping it. The RuneSetDefinition rune tracks record metadata (`dataInfo: true`), and RTJ `rtj-v1-2026-12-10` readers reject such a record without `rtInfo`. The published draft `definition.rtj` fixture carries fixed metadata.
+- Adopted published `runetree@0.9.5-beta.2` (peer and development dependency) and the frozen RTJ v1 contract `rtj-v1-2026-12-12`; removed sibling-core builds from CI.
+- Fixed `runeSetToJsonSchema` and `placeHolderData`/`placeHolderRune` document envelopes, which read `RUNETREE_SCHEMA[0]`; core `0.9.5-beta.2` exports `RUNETREE_SCHEMA` as a string, so the `$id` became `"h"`. Also fixed in `scripts/check-package.mjs` and `scripts/generate-resources.mjs`.
+- `runeSetToJsonSchema` now requires record `rtInfo` on runes with `dataInfo: true` (RTJ v1 requires it in stored files); it was optional, so the exported schema accepted documents core rejects.
+- `placeHolderData` and `placeHolderRune` give records of `dataInfo: true` runes fresh compact `rtInfo` named by the stave; generated data previously failed core validation.
+- Definitions that core 0.9.3 loaded as "valid but unusable" (empty integer, encoding and unique-capacity domains, enum choices outside their type or other constraints) are now rejected by core at declaration, so `placeHolderValue`, the converters and the definition codec reject them too. An empty general-number `multipleOf` range is still valid but unusable.
+- Filter-facade node and diagnostic paths follow core and start with `/`.
+- Regenerated the draft definition fixtures: canonical core output omits `version: 1`, so the encoded record omits `definitionVersion`.
+- Added manual qualification and npm prerelease workflows that preserve the qualified archive.
+
+## [0.9.4-alpha.1] - 2026-12-07
 
 ### Added
 - `runetree-utils/errors`: human-readable formatting (`formatRuneTreeError`, `explainRuneTreeError`, `describeRule`, `ruleDocsUrl`, `defaultDocsBaseUrl`, `RULE_MESSAGES`) covering core's `error-rules.json` catalog.
