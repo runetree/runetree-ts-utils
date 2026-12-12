@@ -164,10 +164,45 @@ function uniqueNames(runes: IRune[]): Map<number, string> {
   return names;
 }
 
+const RUNE_DOC = "Fixed system value, must match the rune id.",
+  NAMED_STAVE = "Named Rune: fixed stave name must be unique among siblings.",
+  INDEXED_STAVE = "Indexed Rune: Auto assigned index name (\"rtIdx0\", \"rtIdx1\", etc). Append with \"rtIdxN\".",
+  MIXED_STAVE = "Named or Indexed Rune: depends on the parent (unique fixed name, or \"rtIdx0\", \"rtIdx1\", etc).",
+  NAMED_BRANCHES = "Named Rune: children have fixed staves that must be unique among siblings.",
+  INDEXED_BRANCHES = "Indexed Rune: children get auto-assigned staves (\"rtIdx0\", \"rtIdx1\", etc). Append with \"rtIdxN\".";
+
+/** Child-key modes of the parents a rune may sit under. Root collections are named. */
+function parentKeyModes(runeSet: IRuneSet, rune: IRune): Set<"named" | "indexed"> {
+  const modes = new Set<"named" | "indexed">();
+  for (const parentId of rune.parentIds) {
+    if (parentId === 0) {
+      modes.add("named");
+      continue;
+    }
+    const parent = runeSet.getRune(parentId);
+    if (parent && (parent.childIds ?? []).includes(rune.id)) {
+      modes.add(parent.childKeys === "indexed" ? "indexed" : "named");
+    }
+  }
+  return modes;
+}
+
+/** Stored staves under indexed parents are always concrete position keys; named and mixed placements stay string. */
+function staveProperty(runeSet: IRuneSet, rune: IRune): {doc: string; type: string} {
+  const modes = parentKeyModes(runeSet, rune);
+  if (modes.size > 1) {
+    return {doc: MIXED_STAVE, type: "string"};
+  }
+  return modes.has("indexed") ? {doc: INDEXED_STAVE, type: "`rtIdx${number}`"} : {doc: NAMED_STAVE, type: "string"};
+}
+
 function renderRune(runeSet: IRuneSet, rune: IRune, names: Map<number, string>): string {
-  const lines = [
-      "  rune: number; // fixed system value, must match the rune id",
-      "  stave: string; // fixed system value, unique among siblings"
+  const stave = staveProperty(runeSet, rune),
+    lines = [
+      `  /** ${RUNE_DOC} */`,
+      "  rune: number;",
+      `  /** ${stave.doc} */`,
+      `  stave: ${stave.type};`
     ],
     childIds = allowedChildIds(runeSet, rune);
   for (const field of runeSet.getFieldsByRune(rune.id)) {
@@ -179,6 +214,7 @@ function renderRune(runeSet: IRuneSet, rune: IRune, names: Map<number, string>):
   }
   if (childIds.length > 0) {
     const children = childIds.map((id) => names.get(id)).join(" | ");
+    lines.push(`  /** ${rune.childKeys === "indexed" ? INDEXED_BRANCHES : NAMED_BRANCHES} */`);
     lines.push(`  branches?: ${childIds.length === 1 ? children : `(${children})`}[];`);
   }
   if (rune.dataInfo) {

@@ -24,6 +24,10 @@ The generator includes inherited fields, required/optional properties, and recip
 
 The interfaces describe record shapes, not the full validation contract. Dates and UUIDs remain strings; numeric ranges, string lengths, child counts, and sibling uniqueness still need core validation. `rune` is emitted as `number`, rather than a literal ID, and `branches` is optional even when the schema requires children.
 
+JSDoc on `rune`, `stave` and `branches` marks named and indexed keys, so editors show it on hover and in completions. The `stave` note follows the parents a rune may sit under (root collections are named): `Named Rune` for a fixed stave that must be unique among siblings, `Indexed Rune` for a position key assigned by core (`rtIdx0`, `rtIdx1`, …), or `Named or Indexed Rune` when both kinds of parent are allowed. The `branches` note follows the rune's own `childKeys`.
+
+A rune that may sit only under indexed parents has `stave` typed as `` `rtIdx${number}` ``, because stored records always carry a concrete position key; a named key in such a record is a compile error. Named and mixed placements keep `stave: string`. These interfaces describe stored records, so they do not type the `rtIdxN` append token: use it only under an indexed parent.
+
 Scalar `const` and `enum` constraints narrow string, numeric, and boolean properties to literal types, and collection `enum` constraints narrow array items and `Record<string, T>` values. Other field types use their built-in representation, such as vector tuples, arrays, and `Record<string, T>` objects. When `dataInfo` is enabled, `rtInfo` matches core's four-key `Info` shape.
 
 Passing a non-`IRuneSet` value throws `ContractError("MALFORMED")`, and an unavailable requested rune throws `ContractError("INVALID_VALUE")`. `ContractError` is re-exported by this entry.

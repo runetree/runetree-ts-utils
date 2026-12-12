@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- `runeSetTypeScript` now emits JSDoc on `rune`, `stave` and `branches` in place of trailing line comments, so editors show it on hover. The `stave` note reads `Named Rune`, `Indexed Rune` (auto-assigned `rtIdx0`, `rtIdx1`, …) or `Named or Indexed Rune`, from the parents the rune may sit under; the `branches` note follows the rune's own `childKeys`.
+- **Changed:** `runeSetTypeScript` types `stave` as `` `rtIdx${number}` `` for runes that may sit only under indexed parents (previously `string`). Records typed with these interfaces that put a named key in an indexed position no longer compile. Named and mixed placements keep `string`.
+
 ## [0.9.5-beta.3] - 2026-12-11
 
 - Added `runetree-utils/boundary`: `validateRune`, `validRune` and `assertRune` check one detached JSON record of an expected Rune, every branch below it included, and return a clean copy (numeric `rune` ids, nothing shared with the input) or core's first failure with the failing node's path. Every record rule comes from core's per-record checks; requires `runetree@0.9.5-beta.3`, which adds identity, metadata and sibling-stave checks to `IRune.validateData`/`validateStruct`. `examples/messages.rtj` is a schema-only RuneSet of message Runes used by the guide and tests.

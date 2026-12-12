@@ -381,3 +381,53 @@ void ok;`)).toEqual([]);
     }
   });
 });
+
+describe("runeSetTypeScript named and indexed keys", () => {
+  const runeSet = (): IRuneSet => buildRuneSet(
+    [{id: 2, key: "title", type: "str"}],
+    [
+      {id: 1, name: "folder", parentIds: [0, 1], childIds: [1, 2, 3], fields: [2]},
+      {id: 2, name: "queue", parentIds: [0, 1], childIds: [3, 4], childKeys: "indexed", fields: [2]},
+      {id: 3, name: "item", parentIds: [1, 2], fields: [2]},
+      {id: 4, name: "task", parentIds: [2], fields: [2]}
+    ]
+  );
+  const block = (source: string, name: string): string =>
+    source.slice(source.indexOf(`export interface ${name} {`)).split("\n}")[0] ?? "";
+
+  it("documents rune and stave with JSDoc chosen by the parents a rune may sit under", () => {
+    const source = runeSetTypeScript(runeSet());
+    expect(source).not.toContain("//");
+    expect(block(source, "folder")).toContain("  /** Fixed system value, must match the rune id. */\n  rune: number;");
+    expect(block(source, "folder")).toContain("  /** Named Rune: fixed stave name must be unique among siblings. */\n  stave: string;");
+    expect(block(source, "queue")).toContain("  /** Named Rune: fixed stave name must be unique among siblings. */\n  stave: string;");
+    expect(block(source, "task")).toContain(
+      "  /** Indexed Rune: Auto assigned index name (\"rtIdx0\", \"rtIdx1\", etc). Append with \"rtIdxN\". */\n  stave: `rtIdx${number}`;");
+    expect(block(source, "item")).toContain("  /** Named or Indexed Rune: depends on the parent");
+    expect(block(source, "item")).toContain("  stave: string;");
+    expect(compileTypeScript(source)).toEqual([]);
+  });
+
+  it("documents branches by the rune's own childKeys", () => {
+    const source = runeSetTypeScript(runeSet());
+    expect(block(source, "folder")).toContain("  /** Named Rune: children have fixed staves that must be unique among siblings. */\n  branches?: (folder | queue | item)[];");
+    expect(block(source, "queue")).toContain("  /** Indexed Rune: children get auto-assigned staves");
+    expect(block(source, "queue")).toContain("  branches?: (item | task)[];");
+    expect(block(source, "item")).not.toContain("branches");
+  });
+
+  it("types indexed-only staves as rtIdx position keys", () => {
+    const source = runeSetTypeScript(runeSet());
+    expect(compileTypeScript(`${source}
+const ok: queue = {rune: 2, stave: "inbox", branches: [
+  {rune: 4, stave: "rtIdx0"}, {rune: 3, stave: "rtIdx1"}]};
+const anyName: item = {rune: 3, stave: "loose"};
+void ok; void anyName;`)).toEqual([]);
+    const diagnostics = compileTypeScript(`${source}
+const bad: task = {rune: 4, stave: "weekend"};
+void bad;`);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toContain("TS2322");
+    expect(diagnostics[0]).toContain("rtIdx${number}");
+  });
+});
