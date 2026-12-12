@@ -26,7 +26,7 @@ npm run test:package
 Individual commands:
 
 - `npm run typecheck` — strict TypeScript check (`tsc -p tsconfig.json --noEmit`)
-- `npm run lint` — ESLint across `src/`
+- `npm run lint` — ESLint across `src/`; fails on any problem and changes no files (`npm run lint:fix` applies automatic fixes)
 - `npm test` — Vitest suite (`vitest run`)
 - `npm run build` — verify checked-in contracts, clean `dist/`, and compile TypeScript
 - `npm run test:pack` — verify `prepack` / tarball lifecycle

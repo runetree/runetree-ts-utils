@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.5-beta.3] - 2026-12-11
+
+- Added `runetree-utils/boundary`: `validateRune`, `validRune` and `assertRune` check one detached JSON record of an expected Rune, every branch below it included, and return a clean copy (numeric `rune` ids, nothing shared with the input) or core's first failure with the failing node's path. Every record rule comes from core's per-record checks; requires `runetree@0.9.5-beta.3`, which adds identity, metadata and sibling-stave checks to `IRune.validateData`/`validateStruct`. `examples/messages.rtj` is a schema-only RuneSet of message Runes used by the guide and tests.
+- Adopted published `runetree@0.9.5-beta.3` (peer and development dependency); release verification pins its registry integrity.
+- README: one short example per entry, all built on the RTJ v1 conformance example `bookCatalog.rtj`, replacing the single JSON-to-TypeScript example; the entry table links to them.
+
+## [0.9.5-beta.2] - 2026-12-11
+
 - Updated beta.2 documentation and examples, corrected placeholder failure timing, and aligned package qualification and release verification with core `0.9.5-beta.2` and the beta publication tag.
 
 - `definitionDocumentRecord(definition, rtInfo?)` now gives the encoded record valid record `rtInfo` (compact identity, `name` equal to the `definition` stave) instead of stripping it. The RuneSetDefinition rune tracks record metadata (`dataInfo: true`), and RTJ `rtj-v1-2026-12-10` readers reject such a record without `rtInfo`. The published draft `definition.rtj` fixture carries fixed metadata.

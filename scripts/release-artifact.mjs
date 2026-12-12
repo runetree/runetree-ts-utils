@@ -8,8 +8,8 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export const CORE_VERSION='0.9.5-beta.2';
-export const CORE_INTEGRITY='sha512-CT0kOy2svgviWpFcZrRBf5MoVey0prJPTY5GtfmtUgHXb5ppTICDcm3YzSDZ+bsWI/5q5Jai8xBn9noPAL/n+Q==';
+export const CORE_VERSION='0.9.5-beta.3';
+export const CORE_INTEGRITY='sha512-kDmcnRk1yarVbS4VtKV+l8lT5TRMU8OqDQXADJbX7GVLYxU6/PIywe1mJQix4LqAv7VAHD/yuefoOKAZrv0U1A==';
 export const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const integrity=bytes=>'sha512-'+createHash('sha512').update(bytes).digest('base64');
 const json=async file=>JSON.parse(await readFile(file,'utf8'));
@@ -53,7 +53,7 @@ export function validateArtifact(identity,bytes,report){
  assert.equal(report.core.integrity,CORE_INTEGRITY,'Wrong published core archive');
  assert.equal(report.runtime.core,CORE_VERSION);
  assert.equal(report.runtime.optionalPeersAbsent,true);
- assert.deepEqual([...report.runtime.neutralEntries].sort(),['builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'].sort());
+ assert.deepEqual([...report.runtime.neutralEntries].sort(),['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'].sort());
  assert.equal(report.declarations,'passed without optional peers, then all entries');
  assert.equal(report.optionalEntries,'passed');
  assert.equal(report.clientDirectives,'preserved');

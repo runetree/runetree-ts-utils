@@ -1,0 +1,156 @@
+{
+  "$id": "https://schemas.runetree.dev/rtj/v1/runetree-schema.json",
+  "rtInfo": {
+    "name": "messages.rtj",
+    "uniqId": "0b7e2f64-5d1a-4e38-b6c9-7a3f1e0d2c85",
+    "created": 1797033600000,
+    "modified": 1797033600000
+  },
+  "runeSet": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "rtInfo": {
+      "name": "messageRunes",
+      "uniqId": "6f1d3c2a-8b4e-4c71-9a55-2e7f0b9d4c13",
+      "created": 1797033600000,
+      "modified": 1797033600000
+    },
+    "fields": [
+      {
+        "id": 2,
+        "key": "title",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      {
+        "id": 3,
+        "key": "note",
+        "type": "str",
+        "constraint": {
+          "maxLength": 200
+        }
+      },
+      {
+        "id": 4,
+        "key": "sku",
+        "type": "str",
+        "required": true,
+        "constraint": {
+          "minLength": 3,
+          "maxLength": 32
+        }
+      },
+      {
+        "id": 5,
+        "key": "qty",
+        "type": "int32",
+        "required": true,
+        "constraint": {
+          "minimum": 1,
+          "maximum": 999
+        }
+      },
+      {
+        "id": 6,
+        "key": "tags",
+        "type": "ary-str"
+      },
+      {
+        "id": 7,
+        "key": "attrs",
+        "type": "obj-str"
+      },
+      {
+        "id": 8,
+        "key": "text",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 9,
+        "key": "reason",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 10,
+        "key": "placed",
+        "type": "bool",
+        "required": true
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "orderPlaced",
+        "fields": [
+          2,
+          10,
+          3,
+          7
+        ],
+        "childIds": [
+          2
+        ],
+        "childKeys": "indexed"
+      },
+      {
+        "id": 2,
+        "name": "line",
+        "parentIds": [
+          1
+        ],
+        "fields": [
+          4,
+          5,
+          6
+        ],
+        "childIds": [
+          3
+        ],
+        "minCount": 1,
+        "maxCount": 50
+      },
+      {
+        "id": 3,
+        "name": "lineNote",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          8
+        ],
+        "maxCount": 1
+      },
+      {
+        "id": 4,
+        "name": "messageBase",
+        "fields": [
+          9
+        ]
+      },
+      {
+        "id": 5,
+        "name": "orderCancelled",
+        "extendIds": [
+          4
+        ],
+        "fields": [
+          2
+        ]
+      },
+      {
+        "id": 6,
+        "name": "auditEvent",
+        "fields": [
+          2
+        ],
+        "dataInfo": true
+      }
+    ]
+  },
+  "data": []
+}

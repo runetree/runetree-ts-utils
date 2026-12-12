@@ -2,7 +2,7 @@
 
 `runetree-utils/builder` declares a RuneSet in code with short field types, aliases and presets, then returns the
 same frozen core `RuneSet` that `tryCreateRuneSet` returns. It moved here from the `runetree` core package in
-`runetree@0.9.5-beta.1`; its behavior, errors and inferred types did not change. It depends only on `runetree`.
+`runetree@0.9.5-beta.2`, the first published beta; its behavior, errors and inferred types did not change. It depends only on `runetree`.
 
 Core keeps the canonical ways to make a RuneSet: `tryCreateRuneSet(json)`, `typedRuneSet(literal)` and loading a
 schema `.rtj` file. Use the builder when you would rather write names and shorthands than numeric IDs.
@@ -28,16 +28,7 @@ tree.addBranch("/launch", {rune: "task", stave: "writeDocs", title: "Write docs"
 `new RuneTree(runes)` infers rune names, field types, required and optional fields, enum values, inheritance and
 allowed branches from the declaration, across the package boundary.
 
-## Moving from `runetree`
-
-Before `0.9.5-beta.1` the builder was exported by core. Only the import changes:
-
-```ts
-// before
-import {defineRuneSet, normalizeFieldType, compileFieldConstraints, type FieldDefinitionOptions} from "runetree";
-// after
-import {defineRuneSet, normalizeFieldType, compileFieldConstraints, type FieldDefinitionOptions} from "runetree-utils/builder";
-```
+## Builder API
 
 | Export | Kind |
 | --- | --- |

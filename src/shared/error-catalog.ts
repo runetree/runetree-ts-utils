@@ -396,7 +396,7 @@ export const CORE_RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {
 };
 
 /**
- * One readable sentence per rule owned by `runetree-utils/builder` (moved from core with the builder in 0.9.5-beta.1).
+ * One readable sentence per rule owned by `runetree-utils/builder`
  * Keys and argument names match `src/builder/error-rules.json`; a test fails when they drift.
  */
 export const BUILDER_RULE_MESSAGES: Readonly<Record<string, RuleMessage>> = {

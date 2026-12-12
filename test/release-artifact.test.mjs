@@ -4,10 +4,10 @@ import {expect,test} from 'vitest';
 import {CORE_VERSION,CORE_INTEGRITY,sha256,integrity,registryArchive,validateArtifact,validateRelease} from '../scripts/release-artifact.mjs';
 function fixture(){
  const bytes=Buffer.from('release gate fixture, not a real tarball');
- const identity={name:'runetree-utils',version:'0.9.5-beta.2',archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:'qualified-source'};
+ const identity={name:'runetree-utils',version:'0.9.5-beta.3',archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:'qualified-source'};
  const report={package:identity.name,version:identity.version,commit:identity.commit,sha256:identity.sha256,integrity:identity.integrity,
   node:'v24.16.0',platform:'linux-x64',core:{packageVersion:CORE_VERSION,runtimeVersion:CORE_VERSION,integrity:CORE_INTEGRITY},
-  runtime:{core:CORE_VERSION,optionalPeersAbsent:true,neutralEntries:['builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors']},
+  runtime:{core:CORE_VERSION,optionalPeersAbsent:true,neutralEntries:['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors']},
   browser:['chromium','firefox','webkit'].map(name=>({name,passed:true})),declarations:'passed without optional peers, then all entries',optionalEntries:'passed',clientDirectives:'preserved',license:'Apache-2.0'};
  const manifest={name:identity.name,version:identity.version,repository:{type:'git',url:'https://github.com/runetree/runetree-ts-utils'},
   peerDependencies:{runetree:CORE_VERSION},devDependencies:{runetree:CORE_VERSION},publishConfig:{tag:'beta',access:'public',registry:'https://registry.npmjs.org/'}};
@@ -25,7 +25,7 @@ test.each(['bytes','report','core','browser','private','commit','version','peer'
  if(fault==='browser')f.report.browser[0].passed=false;
  if(fault==='private')f.options.repositoryPrivate='true';
  if(fault==='commit')f.options.commit='other';
- if(fault==='version')f.options.version='0.9.5-beta.3';
+ if(fault==='version')f.options.version='0.9.5-beta.4';
  if(fault==='peer')f.manifest.peerDependencies.runetree='file:../runetree-ts';
  if(fault==='repository')f.manifest.repository.url='https://github.com/other/runetree-ts-utils';
  if(fault==='tag')f.manifest.publishConfig.tag='latest';

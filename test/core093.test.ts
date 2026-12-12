@@ -26,7 +26,7 @@ async function rejection(promise: Promise<unknown>): Promise<ContractError> {
 
 describe("published core beta adoption", () => {
   it("uses the published beta while preserving the capacity baseline", () => {
-    expect(VERSION).toBe("0.9.5-beta.2");
+    expect(VERSION).toBe("0.9.5-beta.3");
     expect(idRegistry.coreLimits.version).toBe("0.9.3");
     expect(tryCreateRuneSet(contradictory()).ok).toBe(false);
   });

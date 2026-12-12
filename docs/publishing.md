@@ -1,6 +1,6 @@
 # Build, qualification, and npm beta release
 
-This checkout targets `runetree-utils@0.9.5-beta.2` and pins both peer and development dependencies to `runetree@0.9.5-beta.2`. It adopts the frozen [RTJ v1 contract](https://schemas.runetree.dev/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. These docs describe the beta.2 APIs and tooling; they do not establish that utils beta.2 has been published. Historical release evidence below applies only to its original artifacts.
+This checkout targets `runetree-utils@0.9.5-beta.3` and pins both peer and development dependencies to `runetree@0.9.5-beta.3`. It adopts the frozen [RTJ v1 contract](https://schemas.runetree.dev/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. These docs describe the beta.3 APIs and tooling; they do not establish that utils beta.3 has been published. Historical release evidence below applies only to its original artifacts.
 
 ## Historical initial release: 0.9.4-alpha.1
 
@@ -22,7 +22,7 @@ Initial package creation is complete. Do not republish this version. The corresp
 
 ## Registry dependencies and contracts
 
-Use pnpm 12.18.0, pinned in package.json, with `pnpm install --frozen-lockfile`. No sibling checkout, core build, core ref, or private-core read token is needed. The lockfile identifies the registry core and its integrity. The current core pin is `0.9.5-beta.2`. pnpm's release-age exceptions list that version and the retained historical `0.9.4-alpha.1` and `0.9.4-alpha.2` versions explicitly.
+Use pnpm 12.18.0, pinned in package.json, with `pnpm install --frozen-lockfile`. No sibling checkout, core build, core ref, or private-core read token is needed. The lockfile identifies the registry core and its integrity. The current core pin is `0.9.5-beta.3`. pnpm's release-age exceptions list that version and the retained historical `0.9.4-alpha.1`, `0.9.4-alpha.2` and `0.9.5-beta.2` versions explicitly.
 
 The build uses the public-only snapshots in `contracts/runesets/`. `npm run contract:check` detects generated-binding drift; `npm run contract` regenerates bindings after a deliberate update. Independent digest vectors and draft documents live in `test/fixtures/runesets/`; do not regenerate independent expected hashes from the implementation. See [contract maintenance](../contracts/README.md). The registry's historical `0.9.3` capacity baseline remains provenance, not the supported npm peer range.
 
@@ -33,7 +33,7 @@ npm run verify
 npm run test:package
 ```
 
-`verify` checks types, lint, non-corpus tests, builds, and exercises the npm pack lifecycle, including stale-output cleanup and contract-drift rejection. `test:package` builds and qualifies a tarball using isolated npm consumers with strict peer resolution, first without optional peers and then with React and Ajv. It fetches the original `runetree@0.9.5-beta.2` registry tarball and checks its pinned SHA-512 integrity; it never repacks a local core installation. Optional peers and their dependency closure are also downloaded at their installed registry versions and integrity-checked, rather than repacked from node_modules. Consumer installation then uses offline tarballs.
+`verify` checks types, lint, non-corpus tests, builds, and exercises the npm pack lifecycle, including stale-output cleanup and contract-drift rejection. `test:package` builds and qualifies a tarball using isolated npm consumers with strict peer resolution, first without optional peers and then with React and Ajv. It fetches the original `runetree@0.9.5-beta.3` registry tarball and checks its pinned SHA-512 integrity; it never repacks a local core installation. Optional peers and their dependency closure are also downloaded at their installed registry versions and integrity-checked, rather than repacked from node_modules. Consumer installation then uses offline tarballs.
 
 Qualification type-checks the first complete TypeScript/TSX example in each API guide and the README against the installed tarballs, and executes the non-React examples (the error example supplies invalid upload bytes). React rendering is covered separately by SSR and adapter tests. The report records the checked example files. Qualification also covers neutral exports, generated TypeScript, declarations, current error-rule catalog coverage, optional-peer isolation, browser bundles, Chromium/Firefox/WebKit runtime checks, React SSR, JSON Schema import, licenses and client directives. Install browser binaries with `pnpm exec playwright install chromium firefox webkit`; Linux additionally needs their system dependencies. The report and archives are retained under `tmp/package-qualification/`. These checks do not run corpus suites or establish independent-language interoperability.
 
@@ -57,7 +57,7 @@ Trusted publishing was not exercised by the initial manual release. Configure np
 
 For a subsequent beta:
 
-1. Update utils to a new, unpublished version and update the changelog. Keep the core peer/dev pins unchanged unless deliberately adopting and qualifying a new core release. The release gate accepts `0.9.5-beta.N` with a positive integer N and requires core `0.9.5-beta.2`; review these pins and the beta tag before another version line.
+1. Update utils to a new, unpublished version and update the changelog. Keep the core peer/dev pins unchanged unless deliberately adopting and qualifying a new core release. The release gate accepts `0.9.5-beta.N` with a positive integer N and requires core `0.9.5-beta.3`; review these pins and the beta tag before another version line.
 2. Commit and push the intended source to main, then run **npm beta release** for the new version with **publish unchecked**. Require all qualification jobs, archive verification and publication preview to pass.
 3. After trusted publishing is configured, explicitly dispatch with **publish checked**. This run qualifies and publishes its own exact archive; do not dispatch publication for an existing version.
 4. Independently compare the downloaded npm archive with that run's qualified identity, check core dependencies and dist-tags, and verify a clean installation. Preserve the matching archive and evidence beyond Actions retention.

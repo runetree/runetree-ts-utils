@@ -1,0 +1,488 @@
+{
+  "$id": "https://schemas.runetree.dev/rtj/v1/runetree-schema.json",
+  "rtInfo": {
+    "name": "bookCatalog.rtj",
+    "uniqId": "f4f75b10-92cb-4c23-b5b8-44390b346e35",
+    "created": 1793452749708,
+    "modified": 1793452749708
+  },
+  "runeSet": {
+    "$id": "https://schemas.runetree.dev/rtj/v1/rune-set-schema.json",
+    "rtInfo": {
+      "name": "bookCatalog_desc",
+      "uniqId": "fe296997-45d6-462e-8f06-5c9fe3c4ef72",
+      "created": 1793452749707,
+      "modified": 1793452749707
+    },
+    "fields": [
+      {
+        "id": 2,
+        "key": "libraryId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 3,
+        "key": "isbn",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 4,
+        "key": "title",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 5,
+        "key": "name",
+        "type": "str",
+        "required": true
+      },
+      {
+        "id": 6,
+        "key": "birthYear",
+        "type": "numb",
+        "required": true,
+        "constraint": {
+          "multipleOf": 1
+        }
+      },
+      {
+        "id": 7,
+        "key": "genres",
+        "type": "ary-str",
+        "required": true
+      },
+      {
+        "id": 8,
+        "key": "publicationYear",
+        "type": "numb",
+        "required": true,
+        "constraint": {
+          "multipleOf": 1
+        }
+      },
+      {
+        "id": 9,
+        "key": "available",
+        "type": "bool",
+        "required": true
+      },
+      {
+        "id": 10,
+        "key": "floor",
+        "type": "numb",
+        "required": true,
+        "constraint": {
+          "multipleOf": 1
+        }
+      },
+      {
+        "id": 11,
+        "key": "shelf",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "runes": [
+      {
+        "id": 1,
+        "name": "bookCatalog",
+        "fields": [
+          2
+        ],
+        "childIds": [
+          2
+        ]
+      },
+      {
+        "id": 2,
+        "name": "book",
+        "parentIds": [
+          1
+        ],
+        "fields": [
+          3,
+          4,
+          7,
+          8,
+          9
+        ],
+        "childIds": [
+          3,
+          4
+        ]
+      },
+      {
+        "id": 3,
+        "name": "author",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          5,
+          6
+        ]
+      },
+      {
+        "id": 4,
+        "name": "location",
+        "parentIds": [
+          2
+        ],
+        "fields": [
+          10,
+          11
+        ]
+      }
+    ],
+    "version": 1
+  },
+  "data": [
+    {
+      "stave": "central_library",
+      "rune": 1,
+      "libraryId": "LIB-01-001",
+      "branches": [
+        {
+          "stave": "field_guide",
+          "rune": 2,
+          "isbn": "9780000000019",
+          "title": "Field Guide to Coastal Birds",
+          "genres": [
+            "Nature",
+            "Reference"
+          ],
+          "publicationYear": 2020,
+          "available": true,
+          "branches": [
+            {
+              "stave": "lead_author",
+              "rune": 3,
+              "name": "Avery Morgan",
+              "birthYear": 1970
+            },
+            {
+              "stave": "contributing_author",
+              "rune": 3,
+              "name": "Riley Chen",
+              "birthYear": 1975
+            },
+            {
+              "stave": "main_collection",
+              "rune": 4,
+              "floor": 1,
+              "shelf": "REF-01"
+            },
+            {
+              "stave": "reference_collection",
+              "rune": 4,
+              "floor": 2,
+              "shelf": "REF-02"
+            }
+          ]
+        },
+        {
+          "stave": "travel_journal",
+          "rune": 2,
+          "isbn": "9780000000026",
+          "title": "A Journey Along the Coast",
+          "genres": [
+            "Travel",
+            "Memoir"
+          ],
+          "publicationYear": 2020,
+          "available": true,
+          "branches": [
+            {
+              "stave": "lead_author",
+              "rune": 3,
+              "name": "Avery Morgan",
+              "birthYear": 1970
+            },
+            {
+              "stave": "contributing_author",
+              "rune": 3,
+              "name": "Riley Chen",
+              "birthYear": 1975
+            },
+            {
+              "stave": "editor",
+              "rune": 3,
+              "name": "Jordan Ellis",
+              "birthYear": 1980
+            },
+            {
+              "stave": "main_collection",
+              "rune": 4,
+              "floor": 1,
+              "shelf": "REF-01"
+            },
+            {
+              "stave": "reference_collection",
+              "rune": 4,
+              "floor": 2,
+              "shelf": "REF-02"
+            },
+            {
+              "stave": "archive_collection",
+              "rune": 4,
+              "floor": 3,
+              "shelf": "REF-03"
+            }
+          ]
+        },
+        {
+          "stave": "collected_poems",
+          "rune": 2,
+          "isbn": "9780000000033",
+          "title": "Poems of the Harbor",
+          "genres": [
+            "Poetry"
+          ],
+          "publicationYear": 2020,
+          "available": true,
+          "branches": [
+            {
+              "stave": "lead_author",
+              "rune": 3,
+              "name": "Avery Morgan",
+              "birthYear": 1970
+            },
+            {
+              "stave": "contributing_author",
+              "rune": 3,
+              "name": "Riley Chen",
+              "birthYear": 1975
+            },
+            {
+              "stave": "editor",
+              "rune": 3,
+              "name": "Jordan Ellis",
+              "birthYear": 1980
+            },
+            {
+              "stave": "translator",
+              "rune": 3,
+              "name": "Quinn Patel",
+              "birthYear": 1985
+            },
+            {
+              "stave": "main_collection",
+              "rune": 4,
+              "floor": 1,
+              "shelf": "REF-01"
+            },
+            {
+              "stave": "reference_collection",
+              "rune": 4,
+              "floor": 2,
+              "shelf": "REF-02"
+            },
+            {
+              "stave": "archive_collection",
+              "rune": 4,
+              "floor": 3,
+              "shelf": "REF-03"
+            },
+            {
+              "stave": "lending_collection",
+              "rune": 4,
+              "floor": 4,
+              "shelf": "REF-04"
+            }
+          ]
+        },
+        {
+          "stave": "design_handbook",
+          "rune": 2,
+          "isbn": "9780000000040",
+          "title": "A Practical Design Handbook",
+          "genres": [
+            "Design",
+            "Reference"
+          ],
+          "publicationYear": 2020,
+          "available": true,
+          "branches": [
+            {
+              "stave": "lead_author",
+              "rune": 3,
+              "name": "Avery Morgan",
+              "birthYear": 1970
+            },
+            {
+              "stave": "contributing_author",
+              "rune": 3,
+              "name": "Riley Chen",
+              "birthYear": 1975
+            },
+            {
+              "stave": "editor",
+              "rune": 3,
+              "name": "Jordan Ellis",
+              "birthYear": 1980
+            },
+            {
+              "stave": "translator",
+              "rune": 3,
+              "name": "Quinn Patel",
+              "birthYear": 1985
+            },
+            {
+              "stave": "main_collection",
+              "rune": 4,
+              "floor": 1,
+              "shelf": "REF-01"
+            },
+            {
+              "stave": "reference_collection",
+              "rune": 4,
+              "floor": 2,
+              "shelf": "REF-02"
+            },
+            {
+              "stave": "archive_collection",
+              "rune": 4,
+              "floor": 3,
+              "shelf": "REF-03"
+            },
+            {
+              "stave": "lending_collection",
+              "rune": 4,
+              "floor": 4,
+              "shelf": "REF-04"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stave": "branch_library",
+      "rune": 1,
+      "libraryId": "LIB-02-032",
+      "branches": [
+        {
+          "stave": "field_guide",
+          "rune": 2,
+          "isbn": "9780000000057",
+          "title": "Field Guide to Coastal Birds",
+          "genres": [
+            "Nature",
+            "Reference"
+          ],
+          "publicationYear": 2020,
+          "available": true,
+          "branches": [
+            {
+              "stave": "lead_author",
+              "rune": 3,
+              "name": "Avery Morgan",
+              "birthYear": 1970
+            },
+            {
+              "stave": "contributing_author",
+              "rune": 3,
+              "name": "Riley Chen",
+              "birthYear": 1975
+            },
+            {
+              "stave": "editor",
+              "rune": 3,
+              "name": "Jordan Ellis",
+              "birthYear": 1980
+            },
+            {
+              "stave": "main_collection",
+              "rune": 4,
+              "floor": 1,
+              "shelf": "REF-01"
+            },
+            {
+              "stave": "reference_collection",
+              "rune": 4,
+              "floor": 2,
+              "shelf": "REF-02"
+            }
+          ]
+        },
+        {
+          "stave": "travel_journal",
+          "rune": 2,
+          "isbn": "9780000000064",
+          "title": "A Journey Along the Coast",
+          "genres": [
+            "Travel",
+            "Memoir"
+          ],
+          "publicationYear": 2020,
+          "available": true,
+          "branches": [
+            {
+              "stave": "lead_author",
+              "rune": 3,
+              "name": "Avery Morgan",
+              "birthYear": 1970
+            },
+            {
+              "stave": "contributing_author",
+              "rune": 3,
+              "name": "Riley Chen",
+              "birthYear": 1975
+            },
+            {
+              "stave": "main_collection",
+              "rune": 4,
+              "floor": 1,
+              "shelf": "REF-01"
+            },
+            {
+              "stave": "reference_collection",
+              "rune": 4,
+              "floor": 2,
+              "shelf": "REF-02"
+            }
+          ]
+        },
+        {
+          "stave": "collected_poems",
+          "rune": 2,
+          "isbn": "9780000000071",
+          "title": "Poems of the Harbor",
+          "genres": [
+            "Poetry"
+          ],
+          "publicationYear": 2020,
+          "available": true,
+          "branches": [
+            {
+              "stave": "lead_author",
+              "rune": 3,
+              "name": "Avery Morgan",
+              "birthYear": 1970
+            },
+            {
+              "stave": "contributing_author",
+              "rune": 3,
+              "name": "Riley Chen",
+              "birthYear": 1975
+            },
+            {
+              "stave": "main_collection",
+              "rune": 4,
+              "floor": 1,
+              "shelf": "REF-01"
+            },
+            {
+              "stave": "reference_collection",
+              "rune": 4,
+              "floor": 2,
+              "shelf": "REF-02"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

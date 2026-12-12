@@ -18,7 +18,7 @@ For a document whose `task` record has `done: "no"`, this prints the root cause 
 
 ```text
 Record of rune 'task': field 'done' is not a valid bool. [record.field.invalid]
-  docs: https://github.com/runetree/runetree-ts/blob/v0.9.5-beta.2/docs/errors.md#record-field-invalid
+  docs: https://github.com/runetree/runetree-ts/blob/v0.9.5-beta.3/docs/errors.md#record-field-invalid
   in: Record 'rtIdx0' does not fit its RuneSet. [record.build]
   in: Document 'taskRunes.json' has records that do not fit its RuneSet. [doc.build]
 ```

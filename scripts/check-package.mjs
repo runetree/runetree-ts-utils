@@ -67,11 +67,12 @@ run(process.execPath,[process.env.npm_execpath,'install',...installFlags,coreArc
 for(const name of ['runetree','runetree-utils']){
  await assertInstalledPackageFiles(consumer,name);
 }
-const neutral=['builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'];
+const neutral=['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'];
 const neutralCode=`import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {VERSION,tryLoadSchemaDocument,RuneSet,RuneTreeError} from 'runetree';
 import {defineRuneSet,normalizeFieldType,compileFieldConstraints} from 'runetree-utils/builder';
+import {validateRune,validRune,assertRune} from 'runetree-utils/boundary';
 import {definitionVocabulary,rulesDigest,encodeRuneSet,decodeRuneSet} from 'runetree-utils/runesets';
 import {createRuneSetJD,USER_FIELD_TYPES,getRuleList,applyCommonRule} from 'runetree-utils/authoring';
 import {runeSetTypeScript} from 'runetree-utils/codegen';
@@ -90,6 +91,8 @@ assert.ok(smokeSet instanceof RuneSet);assert.ok(Object.isFrozen(smokeSet));asse
 assert.equal(normalizeFieldType('string'),'str');assert.deepEqual(compileFieldConstraints({min:1},'str'),{minLength:1});
 assert.throws(()=>defineRuneSet('smoke_set',[]),(error)=>error instanceof RuneTreeError&&error.context.rule==='builder.entries.empty'
  &&formatRuneTreeError(error).endsWith('[builder.entries.empty]'));
+const boundaryRune=smokeSet.getRune('entry');assert.deepEqual(validRune(boundaryRune,{title:'One'}),{rune:boundaryRune.id,title:'One'});
+assert.equal(validateRune(boundaryRune,{title:1}).error.context.rule,'record.field.invalid');assert.throws(()=>assertRune(boundaryRune,{title:1}),RuneTreeError);
 const definition=definitionVocabulary(),decoded=decodeRuneSet(encodeRuneSet(definition));
 assert.ok(decoded.ok);assert.equal(rulesDigest(decoded.value),rulesDigest(definition));
 assert.equal(getRuleList().length,8);assert.equal(USER_FIELD_TYPES.length,24);

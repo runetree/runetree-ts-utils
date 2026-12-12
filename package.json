@@ -1,7 +1,7 @@
 {
   "name": "runetree-utils",
-  "version": "0.9.5-beta.2",
-  "description": "Separated ESM RuneTree definitions, authoring, code generation, search, conversion, and React helpers.",
+  "version": "0.9.5-beta.3",
+  "description": "Separated ESM RuneTree definitions, authoring, boundary, code generation, search, conversion, and React helpers.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "carver@runetree.dev",
@@ -12,6 +12,11 @@
     "node": ">=22.13"
   },
   "exports": {
+    "./boundary": {
+      "types": "./dist/boundary/index.d.ts",
+      "import": "./dist/boundary/index.js",
+      "default": "./dist/boundary/index.js"
+    },
     "./builder": {
       "types": "./dist/builder/index.d.ts",
       "import": "./dist/builder/index.js",
@@ -69,6 +74,19 @@
     },
     "./package.json": "./package.json"
   },
+  "keywords": [
+    "rune",
+    "runetree",
+    "runeset",
+    "convert",
+    "builder",
+    "util",
+    "authoring",
+    "boundary",
+    "filter",
+    "react",
+    "search"
+  ],
   "files": [
     "dist",
     "src",
@@ -84,7 +102,8 @@
     "build": "node scripts/contracts.mjs --check && node scripts/clean.mjs && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "lint": "eslint src --fix",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
     "contract": "node scripts/contracts.mjs",
     "contract:check": "node scripts/contracts.mjs --check",
     "pretest:package": "npm run build",
@@ -99,7 +118,7 @@
   "peerDependencies": {
     "ajv": "^8.20.0",
     "react": "^19.0.0",
-    "runetree": "0.9.5-beta.2"
+    "runetree": "0.9.5-beta.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -118,7 +137,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-test-renderer": "^19.3.1",
-    "runetree": "0.9.5-beta.2",
+    "runetree": "0.9.5-beta.3",
     "tslib": "^2.9.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",

@@ -2,4 +2,4 @@ allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
   # Retain the previously trusted version while pnpm validates the old lock entries.
-  - runetree@0.9.4-alpha.1 || 0.9.4-alpha.2 || 0.9.5-beta.2
+  - runetree@0.9.4-alpha.1 || 0.9.4-alpha.2 || 0.9.5-beta.2 || 0.9.5-beta.3
