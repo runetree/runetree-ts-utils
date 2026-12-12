@@ -1,6 +1,17 @@
 # Build, qualification, and npm beta release
 
-This checkout targets `runetree-utils@0.9.5-beta.3` and pins both peer and development dependencies to `runetree@0.9.5-beta.3`. It adopts the frozen [RTJ v1 contract](https://schemas.runetree.dev/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. These docs describe the beta.3 APIs and tooling; they do not establish that utils beta.3 has been published. Historical release evidence below applies only to its original artifacts.
+This checkout targets `runetree-utils@0.9.6`. `runetree-utils` releases in lockstep with core `runetree`: both use the same version, the development dependency pins that exact core version, and the peer dependency is the range `^0.9.6`. It adopts the frozen [RTJ v1 contract](https://schemas.runetree.dev/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. These docs describe the `0.9.6` APIs and tooling; they do not establish that it has been published. Historical release evidence below applies only to its original artifacts.
+
+## Published betas
+
+Both betas were published by hand with the package owner's npm account; they do not claim GitHub Actions publishing provenance. Their peer dependency pinned the exact core version. Neither has a Git release tag yet.
+
+| Version | Published (UTC) | Core peer | Archive SHA-256 | Integrity |
+| --- | --- | --- | --- | --- |
+| [`0.9.5-beta.3`](https://www.npmjs.com/package/runetree-utils/v/0.9.5-beta.3) | 2026-12-12 06:51:32 | `0.9.5-beta.3` | `9d07687d615a5db0900438342a24fcb517613c916bf4e4c801fa3e8026c4bb1d` | `sha512-HHW6h2qDaQUV3hmwfZYf9//N+QTAOk6eGVhijOw0wGnq48I92V9b9qkhf/L6e3MVtq44mo2iie6K9AK4Ad8aIQ==` |
+| [`0.9.5-beta.2`](https://www.npmjs.com/package/runetree-utils/v/0.9.5-beta.2) | 2026-12-11 05:23:20 | `0.9.5-beta.2` | `70ad5a990eaa13e93c576eacabcab7db159fc12dd5e95238aa94e57294717c41` | `sha512-U4vyIASGIddfBLhBSnceU5yUIoH46uBSoQKsHd+XtKTAOM/4988P2s8ON4/iZjDoEc8gSMK8BhCWY8r8yo2+mg==` |
+
+Registry check on 2026-12-12: both downloaded tarballs match the integrity above; dist-tags **`beta` and `latest` → `0.9.5-beta.3`, `alpha` → `0.9.4-alpha.1`**.
 
 ## Historical initial release: 0.9.4-alpha.1
 
@@ -22,9 +33,9 @@ Initial package creation is complete. Do not republish this version. The corresp
 
 ## Registry dependencies and contracts
 
-Use pnpm 12.18.0, pinned in package.json, with `pnpm install --frozen-lockfile`. No sibling checkout, core build, core ref, or private-core read token is needed. The lockfile identifies the registry core and its integrity. The current core pin is `0.9.5-beta.3`. pnpm's release-age exceptions list that version and the retained historical `0.9.4-alpha.1`, `0.9.4-alpha.2` and `0.9.5-beta.2` versions explicitly.
+Use pnpm 12.18.0, pinned in package.json, with `pnpm install --frozen-lockfile`. No sibling checkout, core build, core ref, or private-core read token is needed. The lockfile identifies the registry core and its integrity. The core development pin is the exact version being released, and the peer dependency is `^<version>`. pnpm's release-age exceptions list each core version explicitly, so a just-published core installs during pnpm's age window; `npm run version:set` adds the new version.
 
-The build uses the public-only snapshots in `contracts/runesets/`. `npm run contract:check` detects generated-binding drift; `npm run contract` regenerates bindings after a deliberate update. Independent digest vectors and draft documents live in `test/fixtures/runesets/`; do not regenerate independent expected hashes from the implementation. See [contract maintenance](../contracts/README.md). The registry's historical `0.9.3` capacity baseline remains provenance, not the supported npm peer range.
+The build uses the public-only snapshots in `contracts/runesets/`. `npm run contract:check` detects generated-binding drift; `npm run contract` regenerates bindings after a deliberate update. Independent digest vectors and draft documents live in `test/fixtures/runesets/`; do not regenerate independent expected hashes from the implementation. See [contract maintenance](../contracts/README.md). `coreLimits.version` in `contracts/runesets/id-registry.json` records the core version whose capacities the registry was checked against; it always equals the core development pin, and tests enforce that.
 
 ## Local release gates
 
@@ -33,7 +44,7 @@ npm run verify
 npm run test:package
 ```
 
-`verify` checks types, lint, non-corpus tests, builds, and exercises the npm pack lifecycle, including stale-output cleanup and contract-drift rejection. `test:package` builds and qualifies a tarball using isolated npm consumers with strict peer resolution, first without optional peers and then with React and Ajv. It fetches the original `runetree@0.9.5-beta.3` registry tarball and checks its pinned SHA-512 integrity; it never repacks a local core installation. Optional peers and their dependency closure are also downloaded at their installed registry versions and integrity-checked, rather than repacked from node_modules. Consumer installation then uses offline tarballs.
+`verify` checks types, lint, non-corpus tests, builds, and exercises the npm pack lifecycle, including stale-output cleanup and contract-drift rejection. `test:package` builds and qualifies a tarball using isolated npm consumers with strict peer resolution, first without optional peers and then with React and Ajv. It fetches the original registry tarball of the pinned core version and checks its SHA-512 integrity (`CORE_INTEGRITY` in `scripts/release-artifact.mjs`); it never repacks a local core installation. Optional peers and their dependency closure are also downloaded at their installed registry versions and integrity-checked, rather than repacked from node_modules. Consumer installation then uses offline tarballs.
 
 Qualification type-checks the first complete TypeScript/TSX example in each API guide and the README against the installed tarballs, and executes the non-React examples (the error example supplies invalid upload bytes). React rendering is covered separately by SSR and adapter tests. The report records the checked example files. Qualification also covers neutral exports, generated TypeScript, declarations, current error-rule catalog coverage, optional-peer isolation, browser bundles, Chromium/Firefox/WebKit runtime checks, React SSR, JSON Schema import, licenses and client directives. Install browser binaries with `pnpm exec playwright install chromium firefox webkit`; Linux additionally needs their system dependencies. The report and archives are retained under `tmp/package-qualification/`. These checks do not run corpus suites or establish independent-language interoperability.
 
@@ -47,9 +58,9 @@ Each successful job exports its tested package as `package.tgz`, `identity.json`
 
 ## Manual release workflow
 
-`npm beta release` (`.github/workflows/release.yml`) runs all CI matrix jobs first. On main in `runetree/runetree-ts-utils`, it downloads **`utils-package-ubuntu-latest-node-24`**, validates the qualified archive and report, and previews that exact tarball with `npm publish --dry-run`. The verifier accepts the repository object produced by package managers and checks its URL. Actual publishing requires the explicit `publish` input, which defaults to false, and a public repository.
+`npm release` (`.github/workflows/release.yml`) runs all CI matrix jobs first. On main in `runetree/runetree-ts-utils`, it downloads **`utils-package-ubuntu-latest-node-24`**, validates the qualified archive and report, and previews that exact tarball with `npm publish --dry-run`. The verifier accepts the repository object produced by package managers and checks its URL. Actual publishing requires the explicit `publish` input, which defaults to false, and a public repository.
 
-The publication job does not install library dependencies or rebuild. When explicitly enabled and trusted publishing is configured, it publishes the same Linux/Node 24-qualified tarball with explicit `beta`, public access, and provenance. It uses Node 24 and npm 11.21.0. There are no push/tag-triggered publications, automatic Git tags, or npm-token fallback. The obsolete tag-triggered workflow template has been removed.
+The publication job does not install library dependencies or rebuild. When explicitly enabled and trusted publishing is configured, it publishes the same Linux/Node 24-qualified tarball with the dist-tag chosen by the `channel` input (default `beta`), public access, and provenance, then points `latest` at a beta release. It uses Node 24 and npm 11.21.0. There are no push/tag-triggered publications, automatic Git tags, or npm-token fallback. The obsolete tag-triggered workflow template has been removed.
 
 ## Subsequent releases and trusted publishing
 
@@ -57,12 +68,12 @@ Trusted publishing was not exercised by the initial manual release. Configure np
 
 For a subsequent beta:
 
-1. Update utils to a new, unpublished version and update the changelog. Keep the core peer/dev pins unchanged unless deliberately adopting and qualifying a new core release. The release gate accepts `0.9.5-beta.N` with a positive integer N and requires core `0.9.5-beta.3`; review these pins and the beta tag before another version line.
-2. Commit and push the intended source to main, then run **npm beta release** for the new version with **publish unchecked**. Require all qualification jobs, archive verification and publication preview to pass.
+1. Publish core `runetree` at the new version first. Then run `npm run version:set -- <version> --changelog [YYYY-MM-DD]`: it sets the utils version, the exact core development pin, the `^<version>` peer range, `coreLimits.version` (and regenerates the bindings), `CORE_INTEGRITY` from the published core archive, the workflow default and the pnpm release-age exception, and moves the `Unreleased` changelog entries under the new version. It refuses to run until that core version is on npm. Run `pnpm install` and commit the lockfile. The release gate requires the utils version to equal the core pin.
+2. Commit and push the intended source to main, then run **npm release** for the new version with **publish unchecked**. Require all qualification jobs, archive verification and publication preview to pass.
 3. After trusted publishing is configured, explicitly dispatch with **publish checked**. This run qualifies and publishes its own exact archive; do not dispatch publication for an existing version.
 4. Independently compare the downloaded npm archive with that run's qualified identity, check core dependencies and dist-tags, and verify a clean installation. Preserve the matching archive and evidence beyond Actions retention.
 5. Create the Git release tag at the successfully published artifact's source commit as a separate deliberate action. Do not move tags belonging to published versions.
 
-Keep the explicit beta publication tag until adopting a deliberate stable-release policy. Inspect latest separately: the historical observation concerned `alpha` and `latest`, not the beta tag. Restrict token-based publishing after trusted publishing is working.
+Keep the explicit beta publication tag until adopting a deliberate stable-release policy; `latest` follows the beta, as for core. Beta releases use plain version numbers from `0.9.6`. Restrict token-based publishing after trusted publishing is working.
 
 See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/). Future hosted runs, trusted-publisher authorization and registry results must be confirmed for each release; the successful initial release does not establish those future outcomes.

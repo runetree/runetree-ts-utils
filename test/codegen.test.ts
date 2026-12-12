@@ -64,7 +64,8 @@ function expectContractError(fn: () => unknown, code: ContractError["code"]): Co
 }
 
 it("keeps the definition registry within the installed core capacities", () => {
-  expect(idRegistry.coreLimits.version).toBe("0.9.3");
+  const corePin = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).devDependencies.runetree;
+  expect(idRegistry.coreLimits.version).toBe(corePin);
   expect(idRegistry.coreLimits.maxUserRunes).toBeLessThanOrEqual(RUNESET_LIMITS.maxRunes);
   expect(idRegistry.coreLimits.maxUserFields).toBeLessThanOrEqual(RUNESET_LIMITS.maxFields);
 });

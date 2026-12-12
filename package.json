@@ -106,6 +106,7 @@
     "lint:fix": "eslint src --fix",
     "contract": "node scripts/contracts.mjs",
     "contract:check": "node scripts/contracts.mjs --check",
+    "version:set": "node scripts/set-version.mjs",
     "pretest:package": "npm run build",
     "test:package": "node scripts/check-package.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:pack",
@@ -118,7 +119,7 @@
   "peerDependencies": {
     "ajv": "^8.20.0",
     "react": "^19.0.0",
-    "runetree": "0.9.5-beta.3"
+    "runetree": "^0.9.5-beta.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -2,13 +2,12 @@
 
 ## Supported versions
 
-This checkout targets `0.9.5-beta.3` with RuneTree core `0.9.5-beta.3`. The published `0.9.5-beta.2` release targets core `0.9.5-beta.2`. The initial published `0.9.4-alpha.1` release targets core `0.9.4-alpha.1`; earlier private development versions are unsupported.
+`runetree-utils` releases in lockstep with RuneTree core under the same version. This checkout targets `0.9.6`, with a core peer range of `^0.9.6`. Security fixes are made only for the latest published release (the `beta` and `latest` npm dist-tags), as for `runetree`; upgrade both packages to that version before reporting, and say which versions you tested.
 
 | Version | Supported |
 | --- | --- |
-| `0.9.5-beta.3` checkout | Yes |
-| `0.9.5-beta.2` | Yes |
-| `0.9.4-alpha.1` | Yes |
+| `0.9.6` | Yes |
+| `0.9.5-beta.3`, `0.9.5-beta.2`, `0.9.4-alpha.1` | No |
 | Earlier private development versions | No |
 
 ## Reporting a vulnerability

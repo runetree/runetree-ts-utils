@@ -4,12 +4,12 @@
 
 RuneTree owns schema validation, data validation, and tree mutations. This package adds helpers around those APIs. A **RuneSet** describes available node types (**runes**), their fields, and their relationships. A tree contains instances of those types; **RTJ** is their JSON representation.
 
-> This checkout targets `runetree-utils@0.9.5-beta.3` and core `runetree@0.9.5-beta.3`, aligned with the frozen [RTJ v1 file contract](https://github.com/runetree/public-schemas/blob/main/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. Qualification reports apply to their exact archives and environments; contract status alone does not qualify a package or establish publication.
+> This checkout targets `runetree-utils@0.9.6` and core `runetree@0.9.6` (the two packages release in lockstep under the same version; the core peer range is `^0.9.6`), aligned with the frozen [RTJ v1 file contract](https://github.com/runetree/public-schemas/blob/main/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. Qualification reports apply to their exact archives and environments; contract status alone does not qualify a package or establish publication.
 
 ## Install and import
 
 ```sh
-npm install runetree@0.9.5-beta.3 runetree-utils@0.9.5-beta.3
+npm install runetree@0.9.6 runetree-utils@0.9.6
 ```
 
 
@@ -315,7 +315,7 @@ npm run verify
 npm run test:package
 ```
 
-Use pnpm 12.18.0 with `pnpm install --frozen-lockfile` to install development dependencies. Core is installed from npm at the exact supported beta.3 version; no sibling checkout or core build is required.
+Use pnpm 12.18.0 with `pnpm install --frozen-lockfile` to install development dependencies. Core is installed from npm at the exact version being released (the same version as `runetree-utils`); no sibling checkout or core build is required.
 
 `verify` runs type checking, lint, tests, a build, and the pack lifecycle checks. `test:package` builds and qualifies a real npm consumer without optional peers, then with React and Ajv, and runs browser checks. See [Publishing readiness](docs/publishing.md) for setup, generated contracts, and release gates.
 

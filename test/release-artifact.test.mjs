@@ -1,23 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 import {expect,test} from 'vitest';
-import {CORE_VERSION,CORE_INTEGRITY,sha256,integrity,registryArchive,validateArtifact,validateRelease} from '../scripts/release-artifact.mjs';
+import {CORE_VERSION,CORE_PEER_RANGE,CORE_INTEGRITY,sha256,integrity,registryArchive,validateArtifact,validateRelease} from '../scripts/release-artifact.mjs';
 function fixture(){
  const bytes=Buffer.from('release gate fixture, not a real tarball');
- const identity={name:'runetree-utils',version:'0.9.5-beta.3',archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:'qualified-source'};
+ const identity={name:'runetree-utils',version:CORE_VERSION,archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:'qualified-source'};
  const report={package:identity.name,version:identity.version,commit:identity.commit,sha256:identity.sha256,integrity:identity.integrity,
   node:'v24.16.0',platform:'linux-x64',core:{packageVersion:CORE_VERSION,runtimeVersion:CORE_VERSION,integrity:CORE_INTEGRITY},
   runtime:{core:CORE_VERSION,optionalPeersAbsent:true,neutralEntries:['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors']},
   browser:['chromium','firefox','webkit'].map(name=>({name,passed:true})),declarations:'passed without optional peers, then all entries',optionalEntries:'passed',clientDirectives:'preserved',license:'Apache-2.0'};
  const manifest={name:identity.name,version:identity.version,repository:{type:'git',url:'https://github.com/runetree/runetree-ts-utils'},
-  peerDependencies:{runetree:CORE_VERSION},devDependencies:{runetree:CORE_VERSION},publishConfig:{tag:'beta',access:'public',registry:'https://registry.npmjs.org/'}};
+  peerDependencies:{runetree:CORE_PEER_RANGE},devDependencies:{runetree:CORE_VERSION},publishConfig:{tag:'beta',access:'public',registry:'https://registry.npmjs.org/'}};
  return {identity,bytes,report,manifest,options:{version:identity.version,commit:identity.commit,repositoryPrivate:'false'}};
 }
 test('accepts the exact qualified archive and normalized packed repository',()=>{
  const f=fixture();expect(()=>validateArtifact(f.identity,f.bytes,f.report)).not.toThrow();
  expect(()=>validateRelease(f.identity,f.bytes,f.report,f.manifest,f.options)).not.toThrow();
 });
-test.each(['bytes','report','core','browser','private','commit','version','peer','repository','tag','platform'])('rejects invalid %s',fault=>{
+test.each(['bytes','report','core','browser','private','commit','version','peer','exactPeer','repository','tag','platform'])('rejects invalid %s',fault=>{
  const f=fixture();
  if(fault==='bytes')f.bytes=Buffer.from('changed');
  if(fault==='report')f.report.sha256='different';
@@ -27,6 +27,7 @@ test.each(['bytes','report','core','browser','private','commit','version','peer'
  if(fault==='commit')f.options.commit='other';
  if(fault==='version')f.options.version='0.9.5-beta.4';
  if(fault==='peer')f.manifest.peerDependencies.runetree='file:../runetree-ts';
+ if(fault==='exactPeer')f.manifest.peerDependencies.runetree=CORE_VERSION;
  if(fault==='repository')f.manifest.repository.url='https://github.com/other/runetree-ts-utils';
  if(fault==='tag')f.manifest.publishConfig.tag='latest';
  if(fault==='platform')f.report.platform='win32-x64';
@@ -51,6 +52,15 @@ test('rejects corrupted optional-peer registry bytes',async()=>{
 test.each(['0.9.4-alpha.1','0.9.5-beta.0','0.9.5-beta.02','0.9.5','0.9.6-beta.1'])('rejects unsupported release line %s',version=>{
  const f=fixture();f.identity.version=version;f.report.version=version;
  expect(()=>validateArtifact(f.identity,f.bytes,f.report)).toThrow();
+});
+
+test('releases in lockstep: a utils version that differs from the core pin is rejected',()=>{
+ const f=fixture();
+ expect(CORE_PEER_RANGE).toBe('^'+CORE_VERSION);
+ for(const version of ['0.9.7','0.9.6-beta.1']){
+  f.identity.version=version;f.report.version=version;
+  expect(()=>validateArtifact(f.identity,f.bytes,f.report)).toThrow(/lockstep|Expected/);
+ }
 });
 
 test('rejects stale core versions even with the expected integrity',()=>{

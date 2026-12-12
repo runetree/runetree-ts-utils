@@ -14,7 +14,7 @@ import {build} from 'esbuild';
 import {chromium,firefox,webkit} from 'playwright';
 import {VERSION as installedCoreVersion} from 'runetree';
 import {checkDocExamples} from './check-doc-examples.mjs';
-import {CORE_VERSION,CORE_INTEGRITY,integrity,assertInstalledPackageFiles,registryArchive} from './release-artifact.mjs';
+import {CORE_VERSION,CORE_PEER_RANGE,CORE_INTEGRITY,integrity,assertInstalledPackageFiles,registryArchive} from './release-artifact.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const parent=path.join(root,'tmp/package-qualification');await mkdir(parent,{recursive:true});
@@ -33,7 +33,8 @@ const archive=path.join(work,packed.filename);
 const requireFromRoot=createRequire(path.join(root,'package.json'));
 const coreDirectory=await realpath(path.dirname(requireFromRoot.resolve('runetree/package.json')));
 const coreManifest=JSON.parse(await readFile(path.join(coreDirectory,'package.json'),'utf8'));
-assert.equal(manifest.peerDependencies.runetree,CORE_VERSION);
+assert.equal(manifest.version,CORE_VERSION,'runetree-utils must release in lockstep with runetree');
+assert.equal(manifest.peerDependencies.runetree,CORE_PEER_RANGE);
 assert.equal(manifest.devDependencies.runetree,CORE_VERSION);
 assert.equal(coreManifest.version,CORE_VERSION);
 assert.equal(installedCoreVersion,CORE_VERSION);

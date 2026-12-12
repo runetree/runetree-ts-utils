@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
 import {describe, expect, it} from "vitest";
 import {RUNE_SET_SCHEMA, VERSION, createInfoJD, tryCreateRuneSet, type RuneSetJD} from "runetree";
 import {ContractError} from "../src/shared/error.js";
@@ -25,9 +27,13 @@ async function rejection(promise: Promise<unknown>): Promise<ContractError> {
 }
 
 describe("published core beta adoption", () => {
-  it("uses the published beta while preserving the capacity baseline", () => {
-    expect(VERSION).toBe("0.9.5-beta.3");
-    expect(idRegistry.coreLimits.version).toBe("0.9.3");
+  it("installs the pinned core and records it as the capacity baseline", () => {
+    const pins = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
+    const core = pins.devDependencies.runetree;
+    expect(pins.version).toBe(core);
+    expect(pins.peerDependencies.runetree).toBe(`^${core}`);
+    expect(VERSION).toBe(core);
+    expect(idRegistry.coreLimits.version).toBe(core);
     expect(tryCreateRuneSet(contradictory()).ok).toBe(false);
   });
 

@@ -3,12 +3,17 @@
 // Local artifact handoff and verification only. Never builds, tags or publishes.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {mkdir,readFile,writeFile,realpath,lstat} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export const CORE_VERSION='0.9.5-beta.3';
+// runetree-utils releases in lockstep with runetree: one version for both. The exact devDependency pin is the
+// single source; the peer range is ^CORE_VERSION. scripts/set-version.mjs keeps every copy in step.
+const packageManifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+export const CORE_VERSION=packageManifest.devDependencies.runetree;
+export const CORE_PEER_RANGE='^'+CORE_VERSION;
 export const CORE_INTEGRITY='sha512-kDmcnRk1yarVbS4VtKV+l8lT5TRMU8OqDQXADJbX7GVLYxU6/PIywe1mJQix4LqAv7VAHD/yuefoOKAZrv0U1A==';
 export const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const integrity=bytes=>'sha512-'+createHash('sha512').update(bytes).digest('base64');
@@ -40,7 +45,8 @@ export async function assertInstalledPackageFiles(consumer,name){
 export function validateArtifact(identity,bytes,report){
  assert.equal(identity.name,'runetree-utils');
  assert.equal(identity.archive,'package.tgz');
- assert.match(identity.version,/^0\.9\.5-beta\.[1-9]\d*$/);
+ assert.match(identity.version,/^\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.[1-9]\d*)?$/);
+ assert.equal(identity.version,CORE_VERSION,'runetree-utils must release in lockstep with runetree');
  assert.equal(sha256(bytes),identity.sha256,'Archive digest mismatch');
  assert.equal(integrity(bytes),identity.integrity,'Archive integrity mismatch');
  assert.equal(report.sha256,identity.sha256,'Report/archive mismatch');
@@ -74,7 +80,7 @@ export function validateRelease(identity,bytes,report,manifest,{version,commit,r
  for(const group of ['dependencies','peerDependencies','devDependencies']){
   for(const spec of Object.values(manifest[group]??{}))assert.ok(!/^(file:|link:|workspace:)/.test(spec),'Local dependency in package');
  }
- assert.equal(manifest.peerDependencies.runetree,CORE_VERSION);
+ assert.equal(manifest.peerDependencies.runetree,CORE_PEER_RANGE);
  assert.equal(manifest.devDependencies.runetree,CORE_VERSION);
  assert.equal(manifest.publishConfig.tag,'beta');
  assert.equal(manifest.publishConfig.access,'public');

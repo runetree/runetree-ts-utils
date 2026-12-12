@@ -1,13 +1,19 @@
-name: npm beta release
+name: npm release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact beta version from package.json
+        description: Exact version from package.json; runetree-utils releases in lockstep with runetree (same version)
         required: true
         default: 0.9.5-beta.3
         type: string
+      channel:
+        description: npm dist-tag to publish under; must match package.json publishConfig.tag
+        required: true
+        default: beta
+        type: choice
+        options: [beta, alpha, rc]
       publish:
         description: Publish the qualified tarball (requires configured trusted publisher)
         default: false
@@ -17,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: npm-beta-release
+  group: npm-release
   cancel-in-progress: false
 
 jobs:
@@ -53,7 +59,11 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
       - name: Preview exact archive without rebuilding
-        run: npm publish ./tmp/release/package/package.tgz --dry-run --ignore-scripts --tag beta --access public
+        run: npm publish ./tmp/release/package/package.tgz --dry-run --ignore-scripts --tag "${{ inputs.channel }}" --access public
       - name: Publish exact qualified archive
         if: inputs.publish
-        run: npm publish ./tmp/release/package/package.tgz --ignore-scripts --tag beta --access public --provenance
+        run: npm publish ./tmp/release/package/package.tgz --ignore-scripts --tag "${{ inputs.channel }}" --access public --provenance
+      # latest follows the current beta, as for runetree.
+      - name: Point latest at the published beta
+        if: inputs.publish && inputs.channel == 'beta'
+        run: npm dist-tag add "runetree-utils@${{ inputs.version }}" latest
