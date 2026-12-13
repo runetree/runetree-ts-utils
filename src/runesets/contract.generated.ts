@@ -40,7 +40,7 @@ export const identities = {
 export const idRegistry = {
   "coreLimits": {
     "package": "runetree",
-    "version": "0.9.5-beta.3",
+    "version": "0.9.6",
     "runeIdSlots": 64,
     "fieldIdSlots": 128,
     "reservedRuneIds": [

@@ -14,7 +14,7 @@ import {pathToFileURL} from 'node:url';
 const packageManifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 export const CORE_VERSION=packageManifest.devDependencies.runetree;
 export const CORE_PEER_RANGE='^'+CORE_VERSION;
-export const CORE_INTEGRITY='sha512-kDmcnRk1yarVbS4VtKV+l8lT5TRMU8OqDQXADJbX7GVLYxU6/PIywe1mJQix4LqAv7VAHD/yuefoOKAZrv0U1A==';
+export const CORE_INTEGRITY='sha512-LIvrzqbYfmVwqG1KWhbZlfVCC4fM7pf0WXD4K/lObu7uSsWbP8CFXBUkEwzikXtUvKu6BnrqHbQP4gi9cgJwTA==';
 export const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const integrity=bytes=>'sha512-'+createHash('sha512').update(bytes).digest('base64');
 const json=async file=>JSON.parse(await readFile(file,'utf8'));

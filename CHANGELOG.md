@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-13
+
 - **Changed:** runetree-utils now releases in lockstep with `runetree` (one version for both), and `peerDependencies.runetree` is a range, `^<version>`, instead of an exact pin. The exact core version stays in `devDependencies`. `npm run version:set -- <version> [--changelog [date]]` (new `scripts/set-version.mjs`) moves the version, both pins, `coreLimits.version`, the published core integrity, the release workflow default and the pnpm release-age exclusion together; run it after that `runetree` version is published.
 - The error catalog covers the core rules added since `0.9.5-beta.3` (`options.expect.required`, `options.version-policy.failed`, `options.version-policy.result`, `structure.parent.unknown`), and `tree.reorder.index` now reports its `max`.
 - `idRegistry.coreLimits.version` records the core version the definition registry was checked against (previously a stale `0.9.3`); tests keep it equal to the `runetree` pin.

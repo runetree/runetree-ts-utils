@@ -6,7 +6,7 @@ on:
       version:
         description: Exact version from package.json; runetree-utils releases in lockstep with runetree (same version)
         required: true
-        default: 0.9.5-beta.3
+        default: 0.9.6
         type: string
       channel:
         description: npm dist-tag to publish under; must match package.json publishConfig.tag
