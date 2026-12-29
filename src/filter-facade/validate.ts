@@ -1,54 +1,64 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
-import {RuneTreeError, resultError, resultOk, type IRuneData, type IRuneTree} from "runetree";
-import {cloneStoredValue, type CompiledSelectorTable} from "./compiler.js";
-import {DIAGNOSTIC_LIMITS, FilterFacadeError, facadeError, runFilterCallback, toOutputDiagnostic} from "./errors.js";
+import {resultError, resultOk, type IRuneData} from "runetree";
+import {cloneStoredValue} from "./compiler.js";
+import {
+  CALLBACK_ABORTED,
+  DIAGNOSTIC_LIMITS,
+  FilterFacadeError,
+  facadeError,
+  toOutputDiagnostic,
+  type CallbackOutcome
+} from "./errors.js";
+import {
+  beginOperation,
+  checkOperation,
+  driveAsync,
+  driveSync,
+  readOptionsRecord,
+  type CallbackRequest,
+  type FacadeRuntime,
+  type OperationBody,
+  type OperationToken
+} from "./lifecycle.js";
 import {createFilterContext} from "./node.js";
 import type {FacadeFailure, FacadeResult, FilterDiagnostic, ValidateAllOptions, ValidationReport} from "./types.js";
 
-function parseMaxDiagnostics(options?: ValidateAllOptions): FacadeResult<number> {
-  if (options === undefined) {
-    return resultOk(DIAGNOSTIC_LIMITS.defaultMaxDiagnostics);
-  }
-  if (options === null || typeof options !== "object" || Array.isArray(options)) {
-    return facadeError("CONFIGURATION", "validateAll options must be a plain object.");
-  }
-  const proto = Object.getPrototypeOf(options);
-  if (proto !== Object.prototype && proto !== null) {
-    return facadeError("CONFIGURATION", "validateAll options must be a plain object.");
-  }
-  let maxDiagnostics: number = DIAGNOSTIC_LIMITS.defaultMaxDiagnostics;
-  for (const key of Reflect.ownKeys(options)) {
-    if (key !== "maxDiagnostics") {
-      return facadeError("CONFIGURATION", "validateAll options contains an unsupported property.");
-    }
-    const descriptor = Object.getOwnPropertyDescriptor(options, key);
-    if (!descriptor?.enumerable || !("value" in descriptor)) {
-      return facadeError("CONFIGURATION", "validateAll options must contain only enumerable data properties.");
-    }
-    const value = descriptor.value;
-    if (value !== undefined) {
-      if (typeof value !== "number" || !Number.isSafeInteger(value)
-        || value < 1 || value > DIAGNOSTIC_LIMITS.maxDiagnosticsCeiling) {
-        return facadeError("CONFIGURATION",
-          `maxDiagnostics must be a positive safe integer no greater than ${DIAGNOSTIC_LIMITS.maxDiagnosticsCeiling}.`);
-      }
-      maxDiagnostics = value;
-    }
-  }
-  return resultOk(maxDiagnostics);
+const VALIDATE_OPTION_KEYS = new Set(["maxDiagnostics", "signal"]);
+
+interface ParsedValidateOptions {
+  readonly maxDiagnostics: number;
+  readonly signal?: AbortSignal | undefined;
 }
 
-interface ScanOutcome {
+function parseValidateOptions(options?: ValidateAllOptions): FacadeResult<ParsedValidateOptions> {
+  const read = readOptionsRecord(options, VALIDATE_OPTION_KEYS, "validateAll");
+  if (!read.ok) {
+    return read;
+  }
+  const value = read.value["maxDiagnostics"],
+    signal = <AbortSignal | undefined>read.value["signal"];
+  if (value === undefined) {
+    return resultOk({maxDiagnostics: DIAGNOSTIC_LIMITS.defaultMaxDiagnostics, signal});
+  }
+  if (typeof value !== "number" || !Number.isSafeInteger(value)
+    || value < 1 || value > DIAGNOSTIC_LIMITS.maxDiagnosticsCeiling) {
+    return facadeError("CONFIGURATION",
+      `maxDiagnostics must be a positive safe integer no greater than ${DIAGNOSTIC_LIMITS.maxDiagnosticsCeiling}.`);
+  }
+  return resultOk({maxDiagnostics: value, signal});
+}
+
+interface ScanState {
   stopped: boolean;
   checkedValues: number;
-  coreFailure?: RuneTreeError;
+  failure?: FacadeFailure;
 }
 
-function scanNodeFields(node: IRuneData, table: CompiledSelectorTable, maxDiagnostics: number,
-  diagnostics: FilterDiagnostic[], state: ScanOutcome): void {
-  const runeTable = table.runesById.get(node.runeId);
+function* scanNodeFields(runtime: FacadeRuntime, node: IRuneData, token: OperationToken, maxDiagnostics: number,
+  diagnostics: FilterDiagnostic[], state: ScanState): Generator<CallbackRequest, void, CallbackOutcome> {
+  const runeTable = runtime.table.runesById.get(node.runeId);
   if (!runeTable) {
     return;
   }
@@ -59,24 +69,27 @@ function scanNodeFields(node: IRuneData, table: CompiledSelectorTable, maxDiagno
     }
     const read = node.getKey(binding.field.key);
     if (!read.ok) {
-      state.coreFailure = read.error;
+      state.failure = read.error;
       state.stopped = true;
       return;
     }
     if (read.value === undefined) {
       continue;
     }
+    const context = createFilterContext(binding, "output", node, token.signal),
+      decoded = yield {callback: filter.output, value: cloneStoredValue(read.value), context},
+      live = checkOperation(runtime.lifecycle, token);
+    if (!live.ok || decoded === CALLBACK_ABORTED) {
+      state.failure = live.ok ? new FilterFacadeError("CANCELLED", "Operation was cancelled.") : live.error;
+      state.stopped = true;
+      return;
+    }
     state.checkedValues += 1;
-    const context = createFilterContext(binding, "output", node),
-      decoded = runFilterCallback(filter.output, cloneStoredValue(read.value), context);
     if (!decoded.ok) {
       const error = decoded.error;
-      if (error instanceof FilterFacadeError) {
-        diagnostics.push(toOutputDiagnostic(context, error));
-      } else {
-        diagnostics.push(toOutputDiagnostic(context, new FilterFacadeError("VALIDATION",
-          "Output filter rejected the stored value.", {filterId: filter.id, direction: "output"})));
-      }
+      diagnostics.push(toOutputDiagnostic(context, error instanceof FilterFacadeError
+        ? error
+        : new FilterFacadeError("VALIDATION", "Output filter rejected the stored value.", {filterId: filter.id, direction: "output"})));
       if (diagnostics.length >= maxDiagnostics) {
         state.stopped = true;
         return;
@@ -94,40 +107,36 @@ function pushReverse(stack: IRuneData[], nodes: readonly IRuneData[]): void {
   }
 }
 
-/**
- * Validate all present filtered values across the tree in document preorder and ascending field-ID order.
- * Returns bounded diagnostics without mutating the tree or retaining decoded application values.
- */
-export function runValidateAll(tree: IRuneTree, table: CompiledSelectorTable,
-  options?: ValidateAllOptions): FacadeResult<ValidationReport> {
-  const parsed = parseMaxDiagnostics(options);
+function* validateBody(runtime: FacadeRuntime, options?: ValidateAllOptions): OperationBody<ValidationReport> {
+  const parsed = parseValidateOptions(options);
   if (!parsed.ok) {
     return parsed;
   }
-  const maxDiagnostics = parsed.value,
-    diagnostics: FilterDiagnostic[] = [],
-    state: ScanOutcome = {stopped: false, checkedValues: 0};
-  try {
-    const stack: IRuneData[] = [];
-    pushReverse(stack, tree.data);
-    while (stack.length > 0 && !state.stopped) {
-      const node = stack.pop();
-      if (!node) {
-        break;
-      }
-      scanNodeFields(node, table, maxDiagnostics, diagnostics, state);
-      if (!state.stopped) {
-        pushReverse(stack, node.branches);
-      }
-    }
-  } catch (cause) {
-    if (cause instanceof RuneTreeError) {
-      return resultError<FacadeFailure>(cause);
-    }
-    return facadeError("CALLBACK", "Validation scan encountered an unexpected runtime error.", {cause});
+  const begun = beginOperation(runtime.lifecycle, parsed.value.signal);
+  if (!begun.ok) {
+    return begun;
   }
-  if (state.coreFailure) {
-    return resultError<FacadeFailure>(state.coreFailure);
+  const {maxDiagnostics} = parsed.value,
+    diagnostics: FilterDiagnostic[] = [],
+    state: ScanState = {stopped: false, checkedValues: 0},
+    stack: IRuneData[] = [];
+  pushReverse(stack, runtime.tree.data);
+  while (stack.length > 0 && !state.stopped) {
+    const node = stack.pop();
+    if (!node) {
+      break;
+    }
+    yield* scanNodeFields(runtime, node, begun.value, maxDiagnostics, diagnostics, state);
+    if (!state.stopped) {
+      pushReverse(stack, node.branches);
+    }
+  }
+  if (state.failure) {
+    return resultError<FacadeFailure>(state.failure);
+  }
+  const live = checkOperation(runtime.lifecycle, begun.value);
+  if (!live.ok) {
+    return live;
   }
   const complete = !state.stopped;
   return resultOk(Object.freeze({
@@ -136,4 +145,21 @@ export function runValidateAll(tree: IRuneTree, table: CompiledSelectorTable,
     checkedValues: state.checkedValues,
     diagnostics: Object.freeze(diagnostics)
   }));
+}
+
+const UNEXPECTED_SCAN_ERROR = "Validation scan encountered an unexpected runtime error.";
+
+/**
+ * Sequentially decode all present filtered values in document preorder and ascending field-ID order.
+ * Returns bounded diagnostics without mutating the tree or retaining decoded values. Cancellation, invalidation and
+ * disposal produce a failed Result rather than a partial report. Never rejects.
+ */
+export function runValidateAll(runtime: FacadeRuntime,
+  options?: ValidateAllOptions): Promise<FacadeResult<ValidationReport>> {
+  return driveAsync(() => validateBody(runtime, options), runtime.retainCauses, UNEXPECTED_SCAN_ERROR);
+}
+
+/** Synchronous {@link runValidateAll}; a callback returning a Promise fails the scan with reason `asyncCallback`. */
+export function runValidateAllSync(runtime: FacadeRuntime, options?: ValidateAllOptions): FacadeResult<ValidationReport> {
+  return driveSync(() => validateBody(runtime, options), runtime.retainCauses, UNEXPECTED_SCAN_ERROR);
 }

@@ -39,16 +39,39 @@ export function excerpt(value: unknown, max: number = MAX_EXCERPT_CODE_UNITS): s
   return `${text.slice(0, end)}...(+${text.length - end})`;
 }
 
-const BARE_ARG = /^[\w.$/:-]+$/;
+const BARE_ARG = /^[\w.$/:-]+$/,
+  // Control, line-separator and direction characters that JSON.stringify leaves as is.
+  UNSAFE_TEXT = /[\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+
+/**
+ * Document text in a message: plain identifiers stay bare; anything else is quoted, with unsafe characters escaped.
+ * The excerpt limit applies to the escaped text, so escaping cannot lengthen a message past its bound.
+ */
+function quoteText(value: string): string {
+  const max = MAX_EXCERPT_CODE_UNITS, head = excerpt(value);
+  if (BARE_ARG.test(head)) {
+    return head;
+  }
+  let text = "", used = 0;
+  for (const char of value.slice(0, max + 1)) {
+    const escaped = JSON.stringify(char).slice(1, -1)
+      .replace(UNSAFE_TEXT, (unsafe) => "\\u" + unsafe.charCodeAt(0).toString(16).padStart(4, "0"));
+    if (used + char.length > max || text.length + escaped.length > max) {
+      break;
+    }
+    text += escaped;
+    used += char.length;
+  }
+  return `"${text}${used < value.length ? `...(+${value.length - used})` : ""}"`;
+}
 
 function formatArg(value: string | number | boolean): string {
-  const text = typeof value === "string" ? excerpt(value) : String(value);
-  return typeof value === "string" && !BARE_ARG.test(text) ? JSON.stringify(text) : text;
+  return typeof value === "string" ? quoteText(value) : String(value);
 }
 
 /** Compact rule message: `[runetree] <rule>[ at <path>][: name=value ...]`. */
 export function ruleMessage(rule: string, args?: ErrorArgs, path?: ReadonlyArray<string | number>): string {
-  const location = path && path.length > 0 ? " at " + path.map((segment) => excerpt(String(segment))).join(".") : "",
+  const location = path && path.length > 0 ? " at " + path.map((segment) => quoteText(String(segment))).join(".") : "",
     names = args ? objectKeys(args) : [],
     values = names.length > 0
       ? ": " + names.map((name) => `${name}=${formatArg(<string | number | boolean>args?.[name])}`).join(" ") : "";

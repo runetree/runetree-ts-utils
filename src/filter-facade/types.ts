@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
@@ -23,8 +23,31 @@ export type StoredFieldValue<TType extends FilterFieldType> = RuneFieldTypeMap[T
 /** Conversion direction passed to filter callbacks and diagnostics. */
 export type FilterDirection = "input" | "output";
 
-/** Error codes produced by the filter facade itself. */
-export type FilterFacadeErrorCode = "CONFIGURATION" | "VALIDATION" | "CALLBACK" | "UNSUPPORTED";
+/** A value or a promise-like of it; filter callbacks may be synchronous or asynchronous. */
+export type Awaitable<T> = T | PromiseLike<T>;
+
+/**
+ * Error codes produced by the filter facade itself. `CANCELLED`: the caller's signal aborted. `INVALIDATED`: the
+ * facade generation advanced or the node's identity changed during the operation. `DISPOSED`: the facade is disposed.
+ */
+export type FilterFacadeErrorCode = "CONFIGURATION" | "VALIDATION" | "CALLBACK" | "UNSUPPORTED"
+  | "CANCELLED" | "INVALIDATED" | "DISPOSED";
+
+/** Well-known safe reasons that trusted filter callbacks may report. */
+export type WellKnownFilterReason = "keyUnavailable" | "leaseExpired" | "unsupportedEnvelope" | "schemaMismatch"
+  | "authenticationFailed" | "invalidValue";
+
+/**
+ * Safe machine-readable reason a filter callback may attach with `filterRejection`: a well-known reason or an
+ * application reason `app.<camelCase>[.<camelCase>...]` of at most 64 UTF-16 code units (checked at runtime).
+ */
+export type FilterReason = WellKnownFilterReason | `app.${string}`;
+
+/**
+ * Reasons assigned by the facade: read-only facade, output-only field, node identity changed before commit, or a
+ * synchronous operation reached a callback that returned a Promise.
+ */
+export type FacadeReason = "readOnly" | "outputOnly" | "identityChanged" | "asyncCallback";
 
 /** Details attached to a {@link FilterFacadeError}. */
 export interface FilterFacadeErrorDetails {
@@ -37,6 +60,7 @@ export interface FilterFacadeErrorDetails {
   readonly fieldKey?: string | undefined;
   readonly path?: string | undefined;
   readonly pathTruncated?: boolean | undefined;
+  readonly reason?: FacadeReason | FilterReason | undefined;
   readonly cause?: unknown;
 }
 
@@ -56,17 +80,20 @@ export interface FilterContext {
   readonly fieldKey: string;
   readonly fieldType: FilterFieldType;
   readonly required: boolean;
+  /** Full node path captured before the callback runs; never truncated. */
   readonly path: string;
+  /** Effective signal; aborts on caller cancellation, facade invalidation or disposal. */
+  readonly signal: AbortSignal;
 }
 
-/** Typed definition of one bidirectional field filter. */
+/** Typed definition of one field filter. Omit `input` for an output-only filter whose fields reject writes. */
 export interface FilterOptions<TType extends FilterFieldType, AppValue> {
   readonly id: string;
   readonly type: TType;
   readonly pattern: RegExp;
   readonly rune?: number | string | undefined;
-  readonly input: (value: AppValue, context: FilterContext) => FacadeResult<StoredFieldValue<TType>>;
-  readonly output: (value: StoredFieldValue<TType>, context: FilterContext) => FacadeResult<AppValue>;
+  readonly input?: ((value: AppValue, context: FilterContext) => Awaitable<FacadeResult<StoredFieldValue<TType>>>) | undefined;
+  readonly output: (value: StoredFieldValue<TType>, context: FilterContext) => Awaitable<FacadeResult<AppValue>>;
 }
 
 /** Heterogeneous filter entry accepted by {@link createFilterFacade}. */
@@ -75,8 +102,28 @@ export interface AnyFilterOptions {
   readonly type: FilterFieldType;
   readonly pattern: RegExp;
   readonly rune?: number | string | undefined;
-  readonly input: (value: never, context: FilterContext) => FacadeResult<JDValue>;
-  readonly output: (value: never, context: FilterContext) => FacadeResult<unknown>;
+  readonly input?: ((value: never, context: FilterContext) => Awaitable<FacadeResult<JDValue>>) | undefined;
+  readonly output: (value: never, context: FilterContext) => Awaitable<FacadeResult<unknown>>;
+}
+
+/** Options accepted by `createFilterFacade`. */
+export interface FilterFacadeOptions {
+  /** Reject `setKey`, `deleteKey` and `updateKeys` before invoking callbacks. Default `false`. */
+  readonly readOnly?: boolean | undefined;
+  /** Debug aid: keep original callback errors and exceptions as `cause`. Default `false`. */
+  readonly retainCauses?: boolean | undefined;
+}
+
+/** Per-operation options for awaited field operations. */
+export interface OperationOptions {
+  /** Cancels the operation; checked before start, after each callback settles and before delivery or commit. */
+  readonly signal?: AbortSignal | undefined;
+}
+
+/** Options for `FilteredNode.updateKeys`. */
+export interface UpdateKeysOptions extends OperationOptions {
+  /** Replace all user fields instead of merging. Default `false`. */
+  readonly overwrite?: boolean | undefined;
 }
 
 /** One bounded validation finding returned by `validateAll()`. */
@@ -91,10 +138,11 @@ export interface FilterDiagnostic {
   readonly direction: "output";
   readonly code: FilterFacadeErrorCode;
   readonly summary: string;
+  readonly reason?: FacadeReason | FilterReason | undefined;
 }
 
 /** Options controlling `FilterFacade.validateAll()`. */
-export interface ValidateAllOptions {
+export interface ValidateAllOptions extends OperationOptions {
   readonly maxDiagnostics?: number | undefined;
 }
 
@@ -132,6 +180,8 @@ export interface FilterSummary {
   readonly pattern: string;
   readonly flags: string;
   readonly rune?: number | string | undefined;
+  /** True when the filter has no input callback, so matched fields reject writes. */
+  readonly outputOnly: boolean;
 }
 
 /** Detached read-only metadata for the wrapped RuneSet and configured filters. */
@@ -150,10 +200,28 @@ export interface FilteredNode {
   readonly runeId: number;
   readonly path: string;
   getBranch(child: string | number): FacadeResult<FilteredNode>;
-  getKey(key: string): FacadeResult<unknown>;
-  setKey(key: string, value: unknown): FacadeResult<boolean>;
+  /** Read and decode a field. Never rejects; absent optional fields resolve to successful `undefined`. */
+  getKey(key: string, options?: OperationOptions): Promise<FacadeResult<unknown>>;
+  /**
+   * Synchronous `getKey` for filters known to be synchronous. A callback that returns a Promise fails the read with
+   * `UNSUPPORTED` and reason `asyncCallback`. Never throws.
+   */
+  getKeySync(key: string, options?: OperationOptions): FacadeResult<unknown>;
+  /** Encode and write a field; `undefined` deletes. Never rejects. */
+  setKey(key: string, value: unknown, options?: OperationOptions): Promise<FacadeResult<boolean>>;
+  /**
+   * Synchronous `setKey` for filters known to be synchronous. A callback that returns a Promise fails with
+   * `UNSUPPORTED` and reason `asyncCallback`, and nothing is written. Never throws.
+   */
+  setKeySync(key: string, value: unknown, options?: OperationOptions): FacadeResult<boolean>;
   deleteKey(key: string): FacadeResult<boolean>;
-  updateKeys(patch: Readonly<Record<string, unknown>>, overwrite?: boolean): FacadeResult<boolean>;
+  /** Preflight, convert in ascending field-ID order, then commit one atomic core update. Never rejects. */
+  updateKeys(patch: Readonly<Record<string, unknown>>, options?: UpdateKeysOptions): Promise<FacadeResult<boolean>>;
+  /**
+   * Synchronous `updateKeys` for filters known to be synchronous. A callback that returns a Promise fails with
+   * `UNSUPPORTED` and reason `asyncCallback`, and nothing is written. Never throws.
+   */
+  updateKeysSync(patch: Readonly<Record<string, unknown>>, options?: UpdateKeysOptions): FacadeResult<boolean>;
   getFieldsMetadata(): readonly FieldMetadata[];
   toRTJ(withBranches?: boolean): RuneDataJD;
 }
@@ -165,5 +233,21 @@ export interface FilterFacade {
   getBranch(path: string): FacadeResult<FilteredNode | readonly FilteredNode[]>;
   getRuneSetMetadata(): RuneSetMetadata;
   toRTJ(): RuneTreeJD;
-  validateAll(options?: ValidateAllOptions): FacadeResult<ValidationReport>;
+  /** Decode every present filtered value. Interruption yields a failed Result, never a partial report. */
+  validateAll(options?: ValidateAllOptions): Promise<FacadeResult<ValidationReport>>;
+  /**
+   * Synchronous `validateAll` for filters known to be synchronous. A callback that returns a Promise fails the scan
+   * with `UNSUPPORTED` and reason `asyncCallback` instead of producing a report. Never throws.
+   */
+  validateAllSync(options?: ValidateAllOptions): FacadeResult<ValidationReport>;
+  /** True when created with `readOnly: true`. */
+  readonly readOnly: boolean;
+  /** Current generation; advanced by `invalidate()`. */
+  readonly generation: number;
+  /** True after `dispose()`. */
+  readonly disposed: boolean;
+  /** Advance the generation so outstanding operations cannot succeed; new operations use the new generation. */
+  invalidate(): void;
+  /** Terminal and idempotent: abort outstanding operations and reject all future field operations and navigation. */
+  dispose(): void;
 }

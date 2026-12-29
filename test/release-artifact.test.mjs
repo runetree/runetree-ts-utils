@@ -1,13 +1,13 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 import {expect,test} from 'vitest';
-import {CORE_VERSION,CORE_PEER_RANGE,CORE_INTEGRITY,sha256,integrity,registryArchive,validateArtifact,validateRelease} from '../scripts/release-artifact.mjs';
+import {UTILS_VERSION,CORE_VERSION,CORE_PEER_RANGE,CORE_INTEGRITY,sha256,integrity,registryArchive,validateArtifact,validateRelease} from '../scripts/release-artifact.mjs';
 function fixture(){
  const bytes=Buffer.from('release gate fixture, not a real tarball');
- const identity={name:'runetree-utils',version:CORE_VERSION,archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:'qualified-source'};
+ const identity={name:'runetree-utils',version:UTILS_VERSION,archive:'package.tgz',sha256:sha256(bytes),integrity:integrity(bytes),commit:'qualified-source'};
  const report={package:identity.name,version:identity.version,commit:identity.commit,sha256:identity.sha256,integrity:identity.integrity,
   node:'v24.16.0',platform:'linux-x64',core:{packageVersion:CORE_VERSION,runtimeVersion:CORE_VERSION,integrity:CORE_INTEGRITY},
-  runtime:{core:CORE_VERSION,optionalPeersAbsent:true,neutralEntries:['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors']},
+  runtime:{core:CORE_VERSION,optionalPeersAbsent:true,workerNode:true,neutralEntries:['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors','worker']},
   browser:['chromium','firefox','webkit'].map(name=>({name,passed:true})),declarations:'passed without optional peers, then all entries',optionalEntries:'passed',clientDirectives:'preserved',license:'Apache-2.0'};
  const manifest={name:identity.name,version:identity.version,repository:{type:'git',url:'https://github.com/runetree/runetree-ts-utils'},
   peerDependencies:{runetree:CORE_PEER_RANGE},devDependencies:{runetree:CORE_VERSION},publishConfig:{tag:'beta',access:'public',registry:'https://registry.npmjs.org/'}};
@@ -54,12 +54,13 @@ test.each(['0.9.4-alpha.1','0.9.5-beta.0','0.9.5-beta.02','0.9.5','0.9.6-beta.1'
  expect(()=>validateArtifact(f.identity,f.bytes,f.report)).toThrow();
 });
 
-test('releases in lockstep: a utils version that differs from the core pin is rejected',()=>{
+test('utils releases independently while rejecting archives from another utils version',()=>{
  const f=fixture();
  expect(CORE_PEER_RANGE).toBe('^'+CORE_VERSION);
- for(const version of ['0.9.7','0.9.6-beta.1']){
+ expect(()=>validateArtifact(f.identity,f.bytes,f.report)).not.toThrow();
+ for(const version of ['0.9.8','0.9.6-beta.1']){
   f.identity.version=version;f.report.version=version;
-  expect(()=>validateArtifact(f.identity,f.bytes,f.report)).toThrow(/lockstep|Expected/);
+  expect(()=>validateArtifact(f.identity,f.bytes,f.report)).toThrow(/utils release version|Expected/);
  }
 });
 

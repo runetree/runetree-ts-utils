@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact version from package.json; runetree-utils releases in lockstep with runetree (same version)
+        description: Exact utils version from package.json; core compatibility is checked separately
         required: true
-        default: 0.9.6
+        default: 0.9.7
         type: string
       channel:
         description: npm dist-tag to publish under; must match package.json publishConfig.tag

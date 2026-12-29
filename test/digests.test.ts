@@ -7,6 +7,17 @@ import {expect,it} from 'vitest';
 import {rulesCanonical,rulesDigest,resourceSha256} from '../src/runesets/index.js';
 import {algorithms,identities} from '../src/runesets/contract.generated.js';
 
+it.each(['stave', 'rune'])('fingerprints application fields of type %s', (type)=>{
+ const definition={fields:[{id:2,key:'destination',type}],runes:[]};
+ const canonical=`{"fields":[{"id":2,"key":"destination","required":false,"type":"${type}"}],"runes":[]}`;
+ expect(rulesCanonical(definition)).toBe(canonical);
+ expect(rulesDigest(definition)).toBe(createHash('sha256')
+  .update(`runetree-rules-digest-v1\n${canonical}`).digest('hex'));
+ expect(rulesDigest(definition)).not.toBe(rulesDigest({
+  fields:[{id:2,key:'destination',type:type==='stave'?'str':'uint32'}],runes:[]
+ }));
+});
+
 it('matches independent SHA-256 across padding boundaries, multiple blocks, and byte views',()=>{
  for(const length of [0,1,55,56,63,64,65,119,120,127,128,129,1024]){
   const backing=Uint8Array.from({length:length+9},(_,index)=>(index*37+11)%256);

@@ -1,10 +1,11 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {describe, expect, it} from "vitest";
 import {RAW_MAX_BYTES_CEILING} from "runetree";
 import {ContractError} from "../src/shared/error.js";
 import {ContractError as JsonEntryError, inferRuneSetFromJson, parseJsonToRuneSet} from "../src/conversion/json/index.js";
+import {convertInput} from "../src/conversion/shared/convert.js";
 import {ContractError as SchemaEntryError, convertJsonSchemaToRuneSet, parseJsonSchemaToRuneSet}
   from "../src/conversion/json-schema/index.js";
 import {ContractError as CodegenEntryError} from "../src/codegen/index.js";
@@ -142,5 +143,22 @@ describe("text parsing", () => {
 
   it("ignores brackets inside strings when measuring depth", async () => {
     await expect(parseJsonToRuneSet(JSON.stringify({a: "[".repeat(200)}))).resolves.toBeDefined();
+  });
+
+  it("handles top-level object arrays, object-only roots, missing schema validator, and deep object nesting", async () => {
+    await expect(convertInput({type: "object", properties: {a: {type: "string"}}}, "schema")).rejects.toThrow(/validation is required/);
+
+    const arrayResult = await inferRuneSetFromJson([{a: 1}, {b: "x"}]);
+    expect(arrayResult.runeSet.runes.length).toBeGreaterThanOrEqual(1);
+
+    const objectOnly = await inferRuneSetFromJson({nested: {a: 1, b: "x"}, empty: null});
+    expect(objectOnly.warnings.some((w) => w.includes("'empty'"))).toBe(true);
+    expect(objectOnly.runeSet.runes.some((r) => r.name === "nested")).toBe(true);
+
+    let deep: Record<string, unknown> = {leaf: 1};
+    for (let i = 0; i < 70; i += 1) {
+      deep = {next: deep};
+    }
+    expect((await rejection(inferRuneSetFromJson(deep))).code).toBe("LIMIT");
   });
 });

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {RuneFieldType, type FieldConstraint, type IRuneField} from "runetree";

@@ -29,9 +29,9 @@ Both return `{runeSet, warnings, preview}`. `runeSet` is a core-validated `RuneS
 
 Observed properties are initially required for their sample shape. The converter cannot infer which omitted properties might exist in other payloads, or what business constraints should apply.
 
-Primitive values become fields where possible. Nested structures that do not fit RuneTree field types become linked runes. Names may be sanitized or disambiguated; original property aliases and object/array cardinality are not preserved. Null-only attributes can be omitted with warnings, and inputs without enough type information can fail. Review every warning before adopting the definition.
+Primitive values become fields where possible. Nested structures that do not fit RuneTree field types become linked Runes. Names may be sanitized or disambiguated; original property aliases and object/array cardinality are not preserved. Null-only attributes can be omitted with warnings, and inputs without enough type information can fail. Review every warning before adopting the definition.
 
-The result contains a schema only. It does not contain converted records or preserve the original payload for a round trip. Mapping original data into the inferred model is separate application work.
+The result contains a schema only. It does not contain converted nodes or preserve the original payload for a round trip. Mapping original data into the inferred model is separate application work.
 
 ## Input limits
 

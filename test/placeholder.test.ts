@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {describe, expect, it} from "vitest";
@@ -668,5 +668,36 @@ describe("error cases, limits, and input immutability", () => {
     expect(data.value).toHaveLength(1);
     const node = placeHolderRune(frozenRuneSet, "entry", frozenOptions);
     expect(node.value["title"]).toBe("_placeholder");
+  });
+
+  it("rejects malformed inputs, invalid options, unreachable runes, and handles maxCount cap", () => {
+    const rs = defineRuneSet("simple", [{entry: {fields: {title: "string"}}}]);
+    expectContractError(() => placeHolderValue(null as unknown as RuneFieldJD), "MALFORMED");
+    expectContractError(() => placeHolderValue([] as unknown as RuneFieldJD), "MALFORMED");
+    expectContractError(() => placeHolderRune(rs, null as unknown as string), "MALFORMED");
+    expectContractError(() => placeHolderData(rs, {unknownOpt: 1} as unknown as PlaceHolderOptions), "UNKNOWN_MEMBER");
+    expectContractError(() => placeHolderData(rs, {limits: {unknownLimit: 1}} as unknown as PlaceHolderOptions), "UNKNOWN_MEMBER");
+    expectContractError(() => placeHolderData(rs, {limits: {maxRecords: -1}}), "INVALID_VALUE");
+    expectContractError(() => placeHolderData(rs, {maxNodes: -1}), "INVALID_VALUE");
+
+    // Unreachable rune (no parentIds path from 0)
+    const unreachable = makeRuneSet(
+      "unreachable_rs",
+      [],
+      [
+        {id: 1, name: "orphanA", parentIds: [2], childIds: [2]},
+        {id: 2, name: "orphanB", parentIds: [1], childIds: [1]}
+      ]
+    );
+    expectContractError(() => placeHolderRune(unreachable, "orphanA"), "INVALID_VALUE");
+
+    // Rune at maxCount cap (minCount: 1, maxCount: 1)
+    const capped = makeRuneSet(
+      "capped_rs",
+      [{id: 2, key: "title", type: "str", required: true}],
+      [{id: 1, name: "singleton", parentIds: [0], fields: [2], minCount: 1, maxCount: 1}]
+    );
+    const single = placeHolderRune(capped, "singleton");
+    expect(single.value["title"]).toBe("_placeholder");
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "runetree-utils",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "description": "Separated ESM RuneTree definitions, authoring, boundary, code generation, search, conversion, and React helpers.",
   "type": "module",
   "license": "Apache-2.0",
@@ -72,7 +72,12 @@
       "import": "./dist/react/index.js",
       "default": "./dist/react/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./worker": {
+      "types": "./dist/worker/index.d.ts",
+      "import": "./dist/worker/index.js",
+      "default": "./dist/worker/index.js"
+    }
   },
   "keywords": [
     "rune",
@@ -114,12 +119,14 @@
     "prepack": "npm run build",
     "prepublishOnly": "npm run verify && npm run test:package",
     "resources": "node scripts/generate-resources.mjs",
-    "test:pack": "node scripts/check-pack-lifecycle.mjs"
+    "test:pack": "node scripts/check-pack-lifecycle.mjs",
+    "example:worker:browser": "npm run build && vite examples/worker-browser --host 127.0.0.1",
+    "benchmark:worker": "npm run build && node scripts/benchmark-worker.mjs"
   },
   "peerDependencies": {
     "ajv": "^8.20.0",
     "react": "^19.0.0",
-    "runetree": "^0.9.6"
+    "runetree": "^0.9.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -138,7 +145,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-test-renderer": "^19.3.1",
-    "runetree": "0.9.6",
+    "runetree": "0.9.7",
     "tslib": "^2.9.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {RUNETREE_SCHEMA, type Info, type RuneDataJD, type RuneSetJD, type RuneTreeJD} from "runetree";

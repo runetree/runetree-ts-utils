@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {VERSION} from "runetree";
@@ -9,9 +9,9 @@ import {RULE_MESSAGES, type RuleArgs} from "./error-catalog.js";
 export interface RuneTreeErrorFormatOptions {
   /** Include the wrapping errors after the root cause. Default `true`. */
   chain?: boolean;
-  /** Add a link to the rule's entry in core's `docs/errors.md`. Default `false`. */
+  /** Add a link to the rule's documentation. Default `false`. */
   docs?: boolean;
-  /** Base URL of the error page. Default: core's `docs/errors.md` at the release tag `v<VERSION>`. */
+  /** Override the rule-documentation base URL. Defaults to the matching package's release documentation. */
   docsBaseUrl?: string;
 }
 
@@ -39,16 +39,27 @@ export interface ExplainedError extends ExplainedErrorLink {
 const PREFIX = /^\[runetree\] ([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)(?: at (.+?))?(?:: (.*))?$/s,
   ARG = /([A-Za-z_$][\w$]*)=("(?:[^"\\]|\\.)*"|\S+)/g,
   MAX_CHAIN = 32,
-  SEE_CAUSE = /; see the cause\.$/;
+  SEE_CAUSE = /; see the cause\.$/,
+  // Control, line-separator and direction characters, which document text could use to forge or disguise output.
+  // eslint-disable-next-line no-control-regex
+  UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+
+/** One line of output for one error: unsafe characters from document text become \uXXXX escapes. */
+function oneLine(text: string): string {
+  return text.replace(UNSAFE_TEXT, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
+}
 
 /** Default base URL: core's error page at the release tag matching the installed core. */
 export function defaultDocsBaseUrl(): string {
-  return `https://github.com/runetree/runetree-ts/blob/v${VERSION}/docs/errors.md`;
+  return `https://github.com/runetree/runetree-ts/blob/v${VERSION}/docs/reference/errors.md`;
 }
 
 /** Link to one rule in the error page. The anchor is the rule ID with dots replaced by hyphens. */
-export function ruleDocsUrl(rule: string, docsBaseUrl: string = defaultDocsBaseUrl()): string {
-  return `${docsBaseUrl}#${rule.replace(/\./g, "-")}`;
+export function ruleDocsUrl(rule: string, docsBaseUrl?: string): string {
+  const base = docsBaseUrl ?? (rule.startsWith("builder.") || rule === "internal.builder.incomplete"
+    ? `https://github.com/runetree/runetree-ts-utils/blob/v${VERSION}/docs/builder.md`
+    : defaultDocsBaseUrl());
+  return `${base}#${rule.replace(/\./g, "-")}`;
 }
 
 /** Readable sentence for a rule, or `undefined` when the catalog has no entry (core newer than utils). */
@@ -151,7 +162,7 @@ export function explainRuneTreeError(error: unknown, options: RuneTreeErrorForma
 
 function line(entry: ExplainedErrorLink): string {
   const where = entry.path && entry.path.length > 0 ? ` at ${entry.path.join(".")}` : "";
-  return entry.rule === undefined ? entry.message : `${entry.message} [${entry.rule}${where}]`;
+  return entry.rule === undefined ? entry.message : oneLine(`${entry.message} [${entry.rule}${where}]`);
 }
 
 /**

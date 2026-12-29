@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {describe, expect, it} from "vitest";
@@ -108,7 +108,7 @@ function makeSampleTree() {
 }
 
 describe("filter-facade vertical slice and codecs", () => {
-  it("converts exact integer text <-> bigint, validates slugs, preserves unmatched fields, and keeps RTJ JSON-only", () => {
+  it("converts exact integer text <-> bigint, validates slugs, preserves unmatched fields, and keeps RTJ JSON-only", async () => {
     const tree = makeSampleTree();
     const contexts: FilterContext[] = [];
     const bigintFilter = defineFilter({
@@ -160,11 +160,11 @@ describe("filter-facade vertical slice and codecs", () => {
     expect(acct.path).toBe("/acct_1");
 
     // Read inherited filtered bigint field, slug, unmatched field, absent optional field, and detached array.
-    expect(acct.getKey("counter").unwrap()).toBe(9007199254740993123456n);
-    expect(acct.getKey("slug").unwrap()).toBe("primary-acct");
-    expect(acct.getKey("title").unwrap()).toBe("Main Account");
-    expect(acct.getKey("optionalNote").unwrap()).toBeUndefined();
-    expect(acct.getKey("tags").unwrap()).toEqual(["alpha", "beta"]);
+    expect((await acct.getKey("counter")).unwrap()).toBe(9007199254740993123456n);
+    expect((await acct.getKey("slug")).unwrap()).toBe("primary-acct");
+    expect((await acct.getKey("title")).unwrap()).toBe("Main Account");
+    expect((await acct.getKey("optionalNote")).unwrap()).toBeUndefined();
+    expect((await acct.getKey("tags")).unwrap()).toEqual(["alpha", "beta"]);
     expect(tree.getBranch("/acct_1").unwrap() && (acct.toRTJ()["tags"])).toEqual(["alpha", "beta"]);
 
     // Context is frozen and contains no raw tree/node references.
@@ -178,18 +178,19 @@ describe("filter-facade vertical slice and codecs", () => {
       fieldKey: "counter",
       fieldType: "str",
       required: true,
-      path: "/acct_1"
+      path: "/acct_1",
+      signal: expect.any(AbortSignal)
     });
 
     // Write bigint and verify stored RTJ remains pure JSON string.
     const nextCounter = 123456789012345678901234567890n;
-    expect(acct.setKey("counter", nextCounter).unwrap()).toBe(true);
-    expect(acct.getKey("counter").unwrap()).toBe(nextCounter);
+    expect((await acct.setKey("counter", nextCounter)).unwrap()).toBe(true);
+    expect((await acct.getKey("counter")).unwrap()).toBe(nextCounter);
     expect(acct.toRTJ()["counter"]).toBe("123456789012345678901234567890");
     expect(() => JSON.stringify(facade.toRTJ())).not.toThrow();
 
     // Validation-only filter rejects bad slug without mutating stored value.
-    const badSlug = acct.setKey("slug", "Not A Slug!");
+    const badSlug = (await acct.setKey("slug", "Not A Slug!"));
     expect(badSlug.ok).toBe(false);
     if (!badSlug.ok) {
       expect(badSlug.error).toBeInstanceOf(FilterFacadeError);
@@ -197,10 +198,10 @@ describe("filter-facade vertical slice and codecs", () => {
       expect((badSlug.error as FilterFacadeError).filterId).toBe("slug-validator");
       expect((badSlug.error as FilterFacadeError).direction).toBe("input");
     }
-    expect(acct.getKey("slug").unwrap()).toBe("primary-acct");
+    expect((await acct.getKey("slug")).unwrap()).toBe("primary-acct");
 
     // Core constraints remain authoritative after filter conversion (maxLength: 32).
-    const tooLong = acct.setKey("counter", BigInt("9".repeat(40)));
+    const tooLong = (await acct.setKey("counter", BigInt("9".repeat(40))));
     expect(tooLong.ok).toBe(false);
     if (!tooLong.ok) {
       expect(tooLong.error).toBeInstanceOf(RuneTreeError);
@@ -210,10 +211,10 @@ describe("filter-facade vertical slice and codecs", () => {
     const childByKey = acct.getBranch("entry_1").unwrap();
     const childByIdx = acct.getBranch(0).unwrap();
     expect(childByKey).toBe(childByIdx);
-    expect(childByKey.getKey("counter").unwrap()).toBe(-42n);
+    expect((await childByKey.getKey("counter")).unwrap()).toBe(-42n);
   });
 
-  it("enforces static type safety on defineFilter without allowing unsafe stored-type mismatches", () => {
+  it("enforces static type safety on defineFilter without allowing unsafe stored-type mismatches", async () => {
     const valid = defineFilter({
       id: "typed-str",
       type: "str",
@@ -243,15 +244,15 @@ describe("filter-facade vertical slice and codecs", () => {
     });
   });
 
-  it("exposes detached read-only metadata and omits deferred RuneTree surfaces", () => {
+  it("exposes detached read-only metadata and omits deferred RuneTree surfaces", async () => {
     const tree = makeSampleTree();
     const facade = createFilterFacade(tree, [makeBigIntFilter(), makeSlugFilter()]).unwrap();
     const meta = facade.getRuneSetMetadata();
     expect(Object.isFrozen(meta)).toBe(true);
     expect(meta.name).toBe("ledger_schema");
     expect(meta.filters).toEqual([
-      {id: "bigint-decimal", type: "str", pattern: "^counter$", flags: ""},
-      {id: "slug-validator", type: "str", pattern: "^slug$", flags: ""}
+      {id: "bigint-decimal", type: "str", pattern: "^counter$", flags: "", outputOnly: false},
+      {id: "slug-validator", type: "str", pattern: "^slug$", flags: "", outputOnly: false}
     ]);
     const accountMeta = meta.runes.find((entry) => entry.name === "account");
     expect(accountMeta?.fields.find((field) => field.key === "counter")?.filterId).toBe("bigint-decimal");
@@ -281,7 +282,7 @@ describe("filter-facade vertical slice and codecs", () => {
 });
 
 describe("configuration, selector rules, and overlap rejection", () => {
-  it("rejects malformed configuration, duplicate IDs, long IDs, forbidden regex flags, and reserved types", () => {
+  it("rejects malformed configuration, duplicate IDs, long IDs, forbidden regex flags, and reserved types", async () => {
     const tree = makeSampleTree();
 
     const badTree = createFilterFacade(null as unknown as RuneTree, []);
@@ -357,7 +358,7 @@ describe("configuration, selector rules, and overlap rejection", () => {
     }
   });
 
-  it("rejects overlapping selectors on actual rune/field pairs (including inherited fields) and allows non-overlapping pairs", () => {
+  it("rejects overlapping selectors on actual rune/field pairs (including inherited fields) and allows non-overlapping pairs", async () => {
     const tree = makeSampleTree();
 
     // Overlap on inherited field 'counter' on rune 'account' (inherited from 'baseItem').
@@ -386,18 +387,18 @@ describe("configuration, selector rules, and overlap rejection", () => {
     expect(theoreticalOnly.ok).toBe(true);
   });
 
-  it("isolates selector regexes from caller mutation", () => {
+  it("isolates selector regexes from caller mutation", async () => {
     const tree = makeSampleTree();
     const callerPattern = /^counter$/;
     const facade = createFilterFacade(tree, [makeBigIntFilter(callerPattern)]).unwrap();
     callerPattern.lastIndex = 99;
     const acct = facade.getBranch("/acct_1").unwrap() as FilteredNode;
-    expect(acct.getKey("counter").unwrap()).toBe(9007199254740993123456n);
+    expect((await acct.getKey("counter")).unwrap()).toBe(9007199254740993123456n);
   });
 });
 
 describe("callback boundary safety", () => {
-  it("catches throws, rejects Promises/thenables and malformed Results, never calls callback unwrap, and rejects input undefined", () => {
+  it("catches throws, rejects Promises/thenables and malformed Results, never calls callback unwrap, and rejects input undefined", async () => {
     const tree = makeSampleTree();
     let unwrapInvoked = false;
 
@@ -413,32 +414,37 @@ describe("callback boundary safety", () => {
       }
     })]).unwrap();
     const acctThrow = throwingFacade.getBranch("/acct_1").unwrap() as FilteredNode;
-    const readErr = acctThrow.getKey("slug");
+    const readErr = (await acctThrow.getKey("slug"));
     expect(readErr.ok).toBe(false);
     if (!readErr.ok) {
       expect(readErr.error).toBeInstanceOf(FilterFacadeError);
       expect(readErr.error.code).toBe("CALLBACK");
       expect(readErr.error.message).not.toContain("SECRET_STORED_LEAK");
-      expect(readErr.error.cause).toBeInstanceOf(Error);
+      expect(readErr.error.cause).toBeUndefined();
     }
-    const writeErr = acctThrow.setKey("slug", "ok-slug");
+    const writeErr = (await acctThrow.setKey("slug", "ok-slug"));
     expect(writeErr.ok).toBe(false);
     if (!writeErr.ok) {
       expect(writeErr.error.code).toBe("CALLBACK");
       expect(writeErr.error.message).not.toContain("SECRET_VALUE_LEAK");
     }
 
-    // Async Promise and custom thenable rejected with CALLBACK.
+    // Rejected Promises and thenables whose `then` throws become CALLBACK failures (async success is covered in
+    // filter-facade-async.test.ts).
     const asyncFacade = createFilterFacade(tree, [defineFilter({
       id: "async-cb",
       type: "str",
       pattern: /^slug$/,
-      input: (() => Promise.resolve(resultOk("x"))) as unknown as (v: string) => ReturnType<typeof resultOk<string>>,
-      output: (() => ({then: () => undefined})) as unknown as (v: string) => ReturnType<typeof resultOk<string>>
+      input: (() => Promise.reject(new Error("SECRET_REJECTION"))) as unknown as (v: string) => ReturnType<typeof resultOk<string>>,
+      output: (() => ({get then() {
+        throw new Error("then getter boom");
+      }})) as unknown as (v: string) => ReturnType<typeof resultOk<string>>
     })]).unwrap();
     const acctAsync = asyncFacade.getBranch("/acct_1").unwrap() as FilteredNode;
-    expect(acctAsync.setKey("slug", "x")).toMatchObject({ok: false, error: {code: "CALLBACK"}});
-    expect(acctAsync.getKey("slug")).toMatchObject({ok: false, error: {code: "CALLBACK"}});
+    const rejected = await acctAsync.setKey("slug", "x");
+    expect(rejected).toMatchObject({ok: false, error: {code: "CALLBACK"}});
+    expect(rejected.ok ? undefined : rejected.error.message).not.toContain("SECRET_REJECTION");
+    expect((await acctAsync.getKey("slug"))).toMatchObject({ok: false, error: {code: "CALLBACK"}});
 
     // Malformed Results and getter exceptions rejected with CALLBACK; valid Result never invokes callback unwrap.
     const badResults: unknown[] = [
@@ -464,7 +470,7 @@ describe("callback boundary safety", () => {
         output: (v) => resultOk(v)
       })]).unwrap();
       const node = f.getBranch("/acct_1").unwrap() as FilteredNode;
-      expect(node.setKey("slug", "x")).toMatchObject({ok: false, error: {code: "CALLBACK"}});
+      expect((await node.setKey("slug", "x"))).toMatchObject({ok: false, error: {code: "CALLBACK"}});
     }
 
     // Valid custom-shaped Result: facade inspects unwrap without calling it and rebuilds via core resultOk.
@@ -490,7 +496,7 @@ describe("callback boundary safety", () => {
       })
     })]).unwrap();
     const nodeCustom = customResultFacade.getBranch("/acct_1").unwrap() as FilteredNode;
-    const readRes = nodeCustom.getKey("slug");
+    const readRes = (await nodeCustom.getKey("slug"));
     expect(readRes.ok).toBe(true);
     expect(readRes.unwrap()).toBe("primary-acct");
     expect(unwrapInvoked).toBe(false);
@@ -504,17 +510,17 @@ describe("callback boundary safety", () => {
       output: (v) => resultOk(v)
     })]).unwrap();
     const nodeUndef = undefFacade.getBranch("/acct_1").unwrap() as FilteredNode;
-    const undefRes = nodeUndef.setKey("slug", "anything");
+    const undefRes = (await nodeUndef.setKey("slug", "anything"));
     expect(undefRes.ok).toBe(false);
     if (!undefRes.ok) {
       expect(undefRes.error.code).toBe("VALIDATION");
     }
-    expect(nodeUndef.getKey("slug").unwrap()).toBe("primary-acct");
+    expect((await nodeUndef.getKey("slug")).unwrap()).toBe("primary-acct");
   });
 });
 
 describe("updateKeys, setKey, deleteKey, and atomicity", () => {
-  it("enforces the complete merge/overwrite/deletion table and converts in ascending field-ID order", () => {
+  it("enforces the complete merge/overwrite/deletion table and converts in ascending field-ID order", async () => {
     const tree = makeSampleTree();
     const conversionOrder: string[] = [];
     const trackedBigInt = defineFilter({
@@ -550,52 +556,52 @@ describe("updateKeys, setKey, deleteKey, and atomicity", () => {
     nullProto["slug"] = "updated-slug";
     nullProto["counter"] = 100n;
     nullProto["optionalNote"] = undefined;
-    expect(acct.updateKeys(nullProto).unwrap()).toBe(true);
+    expect((await acct.updateKeys(nullProto)).unwrap()).toBe(true);
     expect(conversionOrder).toEqual(["counter", "slug"]);
-    expect(acct.getKey("counter").unwrap()).toBe(100n);
-    expect(acct.getKey("slug").unwrap()).toBe("updated-slug");
-    expect(acct.getKey("title").unwrap()).toBe("Main Account");
+    expect((await acct.getKey("counter")).unwrap()).toBe(100n);
+    expect((await acct.getKey("slug")).unwrap()).toBe("updated-slug");
+    expect((await acct.getKey("title")).unwrap()).toBe("Main Account");
 
     // Merge deleting optional filtered field via undefined skips its callback.
     conversionOrder.length = 0;
-    expect(acct.updateKeys({slug: undefined}).unwrap()).toBe(true);
+    expect((await acct.updateKeys({slug: undefined})).unwrap()).toBe(true);
     expect(conversionOrder).toEqual([]);
-    expect(acct.getKey("slug").unwrap()).toBeUndefined();
+    expect((await acct.getKey("slug")).unwrap()).toBeUndefined();
 
     // Empty merge retains core behavior without mutation.
-    expect(acct.updateKeys({}).unwrap()).toBe(true);
-    expect(acct.getKey("counter").unwrap()).toBe(100n);
+    expect((await acct.updateKeys({})).unwrap()).toBe(true);
+    expect((await acct.getKey("counter")).unwrap()).toBe(100n);
 
     // Explicit deletion of required field rejects entire update without partial mutation.
-    const reqDel = acct.updateKeys({slug: "should-not-apply", counter: undefined});
+    const reqDel = (await acct.updateKeys({slug: "should-not-apply", counter: undefined}));
     expect(reqDel.ok).toBe(false);
     if (!reqDel.ok) {
       expect(reqDel.error).toBeInstanceOf(RuneTreeError);
       expect(reqDel.error.code).toBe(RuneTreeErrorCode.REQUIRED_VALUE);
     }
-    expect(acct.getKey("slug").unwrap()).toBeUndefined();
-    expect(acct.getKey("counter").unwrap()).toBe(100n);
+    expect((await acct.getKey("slug")).unwrap()).toBeUndefined();
+    expect((await acct.getKey("counter")).unwrap()).toBe(100n);
 
     // Overwrite: replaces editable field set, removes omitted optional fields, rejects if required field omitted.
-    const badOverwrite = acct.updateKeys({slug: "only-optional"}, true);
+    const badOverwrite = (await acct.updateKeys({slug: "only-optional"}, {overwrite: true}));
     expect(badOverwrite.ok).toBe(false);
     if (!badOverwrite.ok) {
       expect(badOverwrite.error).toBeInstanceOf(RuneTreeError);
       expect(badOverwrite.error.code).toBe(RuneTreeErrorCode.REQUIRED_VALUE);
     }
-    expect(acct.getKey("tags").unwrap()).toEqual(["alpha", "beta"]);
+    expect((await acct.getKey("tags")).unwrap()).toEqual(["alpha", "beta"]);
 
     // Full overwrite succeeds and removes omitted optional fields ('tags', 'slug').
-    expect(acct.updateKeys({counter: 200n, title: "Replaced Title"}, true).unwrap()).toBe(true);
-    expect(acct.getKey("counter").unwrap()).toBe(200n);
-    expect(acct.getKey("title").unwrap()).toBe("Replaced Title");
-    expect(acct.getKey("tags").unwrap()).toBeUndefined();
-    expect(acct.getKey("slug").unwrap()).toBeUndefined();
+    expect((await acct.updateKeys({counter: 200n, title: "Replaced Title"}, {overwrite: true})).unwrap()).toBe(true);
+    expect((await acct.getKey("counter")).unwrap()).toBe(200n);
+    expect((await acct.getKey("title")).unwrap()).toBe("Replaced Title");
+    expect((await acct.getKey("tags")).unwrap()).toBeUndefined();
+    expect((await acct.getKey("slug")).unwrap()).toBeUndefined();
 
     // Failure on second field leaves first field unchanged (atomic).
-    const failSecond = acct.updateKeys({counter: 999n, slug: "INVALID SLUG"});
+    const failSecond = (await acct.updateKeys({counter: 999n, slug: "INVALID SLUG"}));
     expect(failSecond.ok).toBe(false);
-    expect(acct.getKey("counter").unwrap()).toBe(200n);
+    expect((await acct.getKey("counter")).unwrap()).toBe(200n);
 
     // Empty overwrite on rune with only optional fields clears them.
     const optRs = defineRuneSet("opt_only", [
@@ -608,12 +614,12 @@ describe("updateKeys, setKey, deleteKey, and atomicity", () => {
       data: [{stave: "note_1", rune: 1, alpha: "x", beta: "y"}]
     });
     const optNode = createFilterFacade(optTree, []).unwrap().getBranch("/note_1").unwrap() as FilteredNode;
-    expect(optNode.updateKeys({}, true).unwrap()).toBe(true);
-    expect(optNode.getKey("alpha").unwrap()).toBeUndefined();
-    expect(optNode.getKey("beta").unwrap()).toBeUndefined();
+    expect((await optNode.updateKeys({}, {overwrite: true})).unwrap()).toBe(true);
+    expect((await optNode.getKey("alpha")).unwrap()).toBeUndefined();
+    expect((await optNode.getKey("beta")).unwrap()).toBeUndefined();
   });
 
-  it("preflights reserved members, unknown keys, symbols, and accessors before invoking any callback", () => {
+  it("preflights reserved members, unknown keys, symbols, and accessors before invoking any callback", async () => {
     const tree = makeSampleTree();
     let callbacksRun = 0;
     const spyFilter = defineFilter({
@@ -631,13 +637,13 @@ describe("updateKeys, setKey, deleteKey, and atomicity", () => {
 
     // Reserved members (even as undefined) reject as UNSUPPORTED.
     for (const member of ["rune", "stave", "branches", "rtInfo"]) {
-      expect(acct.updateKeys({counter: 1n, [member]: undefined})).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
-      expect(acct.setKey(member, "x")).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
+      expect((await acct.updateKeys({counter: 1n, [member]: undefined}))).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
+      expect((await acct.setKey(member, "x"))).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
       expect(acct.deleteKey(member)).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
     }
 
     // Unknown field key rejects with public RuneTreeError MISSING_REFERENCE before callbacks.
-    const unknownRes = acct.updateKeys({counter: 1n, undeclaredField: "x"});
+    const unknownRes = (await acct.updateKeys({counter: 1n, undeclaredField: "x"}));
     expect(unknownRes.ok).toBe(false);
     if (!unknownRes.ok) {
       expect(unknownRes.error).toBeInstanceOf(RuneTreeError);
@@ -654,27 +660,27 @@ describe("updateKeys, setKey, deleteKey, and atomicity", () => {
         return "ok";
       }
     });
-    expect(acct.updateKeys(withGetter)).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
+    expect((await acct.updateKeys(withGetter))).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
     expect(getterEvaluated).toBe(false);
 
     // Symbol key rejected without evaluating getters.
     const withSymbol: Record<PropertyKey, unknown> = {counter: 1n, [Symbol("meta")]: 1};
-    expect(acct.updateKeys(withSymbol as Record<string, unknown>)).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
+    expect((await acct.updateKeys(withSymbol as Record<string, unknown>))).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
 
     // Non-plain patch rejected.
-    expect(acct.updateKeys([] as unknown as Record<string, unknown>)).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
+    expect((await acct.updateKeys([] as unknown as Record<string, unknown>))).toMatchObject({ok: false, error: {code: "UNSUPPORTED"}});
     expect(callbacksRun).toBe(0);
 
     // setKey(key, undefined) delegates to deleteKey (skips input callback).
-    expect(acct.setKey("slug", undefined).unwrap()).toBe(true);
-    expect(acct.getKey("slug").unwrap()).toBeUndefined();
-    expect(acct.setKey("counter", undefined)).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.REQUIRED_VALUE}});
+    expect((await acct.setKey("slug", undefined)).unwrap()).toBe(true);
+    expect((await acct.getKey("slug")).unwrap()).toBeUndefined();
+    expect((await acct.setKey("counter", undefined))).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.REQUIRED_VALUE}});
     expect(callbacksRun).toBe(0);
   });
 });
 
 describe("external mutations, wrapper lifetime, and validateAll reports", () => {
-  it("handles external raw writes, moves/renames, and removed/recreated nodes", () => {
+  it("handles external raw writes, moves/renames, and removed/recreated nodes", async () => {
     const tree = makeSampleTree();
     const facade = createFilterFacade(tree, [makeBigIntFilter(), makeSlugFilter()]).unwrap();
     const acct = facade.getBranch("/acct_1").unwrap() as FilteredNode;
@@ -686,7 +692,7 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
       throw new Error("Expected node");
     }
     expect(rawEntry.setKey("counter", "not-a-bigint").unwrap()).toBe(true);
-    expect(entry.getKey("counter")).toMatchObject({ok: false, error: {code: "VALIDATION"}});
+    expect((await entry.getKey("counter"))).toMatchObject({ok: false, error: {code: "VALIDATION"}});
 
     // External rename keeps same WeakMap wrapper identity and updates path/stave dynamically.
     expect(tree.renameBranch("/acct_1/entry_1", "entry_renamed").unwrap()).toBe(true);
@@ -696,18 +702,18 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
 
     // External removal detaches old wrapper; recreated node at same path gets a fresh wrapper.
     expect(tree.deleteBranch("/acct_1/entry_renamed").unwrap()).toBeDefined();
-    expect(entry.getKey("counter")).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
-    expect(entry.setKey("counter", 1n)).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
-    expect(entry.updateKeys({counter: 1n})).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
+    expect((await entry.getKey("counter"))).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
+    expect((await entry.setKey("counter", 1n))).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
+    expect((await entry.updateKeys({counter: 1n}))).toMatchObject({ok: false, error: {code: RuneTreeErrorCode.MISSING_REFERENCE}});
 
     const added = tree.addBranch("/acct_1", {stave: "entry_renamed", rune: 3, counter: "7"}).unwrap();
     expect(added).toBe(tree.getBranch("/acct_1/entry_renamed").unwrap());
     const recreated = facade.getBranch("/acct_1/entry_renamed").unwrap() as FilteredNode;
     expect(recreated).not.toBe(entry);
-    expect(recreated.getKey("counter").unwrap()).toBe(7n);
+    expect((await recreated.getKey("counter")).unwrap()).toBe(7n);
   });
 
-  it("produces bounded preorder/field-ID-ordered validateAll reports without mutating or leaking values", () => {
+  it("produces bounded preorder/field-ID-ordered validateAll reports without mutating or leaking values", async () => {
     const tree = makeSampleTree();
     let inputCalls = 0;
     const facade = createFilterFacade(tree, [
@@ -727,7 +733,7 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
     ]).unwrap();
 
     // Clean document: 5 present filtered values (acct: counter+slug, entry_1: counter+slug, entry_2: counter).
-    const clean = facade.validateAll().unwrap();
+    const clean = (await facade.validateAll()).unwrap();
     expect(clean).toEqual({valid: true, complete: true, checkedValues: 5, diagnostics: []});
     expect(inputCalls).toBe(0);
 
@@ -743,7 +749,7 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
     rawE2.setKey("counter", "BAD_COUNTER_2").unwrap();
 
     // Full report preserves preorder + ascending field-ID order and never leaks values or callback messages.
-    const full = facade.validateAll().unwrap();
+    const full = (await facade.validateAll()).unwrap();
     expect(full.valid).toBe(false);
     expect(full.complete).toBe(true);
     expect(full.checkedValues).toBe(5);
@@ -763,20 +769,20 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
     }
 
     // maxDiagnostics cap stops at 2 and conservatively marks complete: false even when capping on the last value.
-    const capped2 = facade.validateAll({maxDiagnostics: 2}).unwrap();
+    const capped2 = (await facade.validateAll({maxDiagnostics: 2})).unwrap();
     expect(capped2.valid).toBe(false);
     expect(capped2.complete).toBe(false);
     expect(capped2.diagnostics).toHaveLength(2);
     expect(capped2.checkedValues).toBe(3);
 
-    const capped3 = facade.validateAll({maxDiagnostics: 3}).unwrap();
+    const capped3 = (await facade.validateAll({maxDiagnostics: 3})).unwrap();
     expect(capped3.valid).toBe(false);
     expect(capped3.complete).toBe(false);
     expect(capped3.diagnostics).toHaveLength(3);
 
     // Invalid maxDiagnostics returns outer CONFIGURATION error.
     for (const badOpt of [{maxDiagnostics: 0}, {maxDiagnostics: -1}, {maxDiagnostics: 1.5}, {maxDiagnostics: 1001}, {extra: true}]) {
-      const res = facade.validateAll(badOpt as unknown as {maxDiagnostics?: number});
+      const res = (await facade.validateAll(badOpt as unknown as {maxDiagnostics?: number}));
       expect(res.ok).toBe(false);
       if (!res.ok) {
         expect(res.error.code).toBe("CONFIGURATION");
@@ -785,10 +791,10 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
 
     // Empty / no-matching-values scan is complete and valid with checkedValues: 0.
     const emptyFacade = createFilterFacade(tree, []).unwrap();
-    expect(emptyFacade.validateAll().unwrap()).toEqual({valid: true, complete: true, checkedValues: 0, diagnostics: []});
+    expect((await emptyFacade.validateAll()).unwrap()).toEqual({valid: true, complete: true, checkedValues: 0, diagnostics: []});
   });
 
-  it("enforces UTF-16 diagnostic bounds without splitting surrogate pairs and flags truncated paths", () => {
+  it("enforces UTF-16 diagnostic bounds without splitting surrogate pairs and flags truncated paths", async () => {
     // Surrogate-pair safe truncation on message (512) and label (120).
     const emojiMessage = "ðŸ˜€".repeat(300); // 600 UTF-16 code units
     const emojiLabel = "ðŸ˜€".repeat(80); // 160 UTF-16 code units
@@ -828,7 +834,7 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
       data: [leaf as never]
     });
     const deepFacade = createFilterFacade(deepTree, [makeBigIntFilter()]).unwrap();
-    const report = deepFacade.validateAll().unwrap();
+    const report = (await deepFacade.validateAll()).unwrap();
     expect(report.valid).toBe(false);
     expect(report.complete).toBe(true);
     expect(report.diagnostics).toHaveLength(1);
@@ -842,7 +848,7 @@ describe("external mutations, wrapper lifetime, and validateAll reports", () => 
 });
 
 describe("email suffix validation-only example filter", () => {
-  it("matches only str fields ending with _email and validates writes, reads, and validateAll()", () => {
+  it("matches only str fields ending with _email and validates writes, reads, and validateAll()", async () => {
     const rs: RuneSetJD = {
       $id: RUNE_SET_SCHEMA,
       rtInfo: createInfoJD("contacts_schema"),
@@ -875,19 +881,19 @@ describe("email suffix validation-only example filter", () => {
     expect(fields.find((f) => f.key === "flags_email")?.filterId).toBeUndefined();
 
     const alice = facade.getBranch("/alice").unwrap() as FilteredNode;
-    expect(alice.getKey("primary_email").unwrap()).toBe("alice@example.com");
-    expect(alice.getKey("email").unwrap()).toBe("not-matched-no-underscore");
-    expect(alice.getKey("flags_email").unwrap()).toEqual(["not-matched-ary-str"]);
+    expect((await alice.getKey("primary_email")).unwrap()).toBe("alice@example.com");
+    expect((await alice.getKey("email")).unwrap()).toBe("not-matched-no-underscore");
+    expect((await alice.getKey("flags_email")).unwrap()).toEqual(["not-matched-ary-str"]);
 
     // Valid write succeeds; invalid write is rejected without mutating stored value.
-    expect(alice.setKey("backup_email", "alice.alt+news@sub.example.org").unwrap()).toBe(true);
-    expect(alice.getKey("backup_email").unwrap()).toBe("alice.alt+news@sub.example.org");
-    expect(alice.setKey("backup_email", "not-an-email")).toMatchObject({
+    expect((await alice.setKey("backup_email", "alice.alt+news@sub.example.org")).unwrap()).toBe(true);
+    expect((await alice.getKey("backup_email")).unwrap()).toBe("alice.alt+news@sub.example.org");
+    expect((await alice.setKey("backup_email", "not-an-email"))).toMatchObject({
       ok: false,
       error: {code: "VALIDATION", filterId: "email-suffix-str", direction: "input"}
     });
-    expect(alice.getKey("backup_email").unwrap()).toBe("alice.alt+news@sub.example.org");
-    expect(facade.validateAll().unwrap()).toEqual({valid: true, complete: true, checkedValues: 2, diagnostics: []});
+    expect((await alice.getKey("backup_email")).unwrap()).toBe("alice.alt+news@sub.example.org");
+    expect((await facade.validateAll()).unwrap()).toEqual({valid: true, complete: true, checkedValues: 2, diagnostics: []});
 
     // External raw write of a bad email is caught on both read (output) and validateAll().
     const rawAlice = tree.getBranch("/alice").unwrap();
@@ -895,11 +901,11 @@ describe("email suffix validation-only example filter", () => {
       throw new Error("Expected node");
     }
     rawAlice.setKey("primary_email", "bad@@example").unwrap();
-    expect(alice.getKey("primary_email")).toMatchObject({
+    expect((await alice.getKey("primary_email"))).toMatchObject({
       ok: false,
       error: {code: "VALIDATION", filterId: "email-suffix-str", direction: "output"}
     });
-    const report = facade.validateAll().unwrap();
+    const report = (await facade.validateAll()).unwrap();
     expect(report.valid).toBe(false);
     expect(report.complete).toBe(true);
     expect(report.checkedValues).toBe(2);
@@ -911,5 +917,30 @@ describe("email suffix validation-only example filter", () => {
       direction: "output",
       code: "VALIDATION"
     });
+  });
+
+  it("handles dispose during validateAll final callback and nodes without filtered fields", async () => {
+    const tree = makeSampleTree();
+    let facadeRef: ReturnType<typeof createFilterFacade> extends {ok: true; value: infer T} ? T : never;
+    const disposeOnLastFilter = defineFilter({
+      id: "dispose-on-output",
+      type: "str",
+      pattern: /^counter$/,
+      input: (value: string) => resultOk(value),
+      output: async (value: string) => {
+        await Promise.resolve();
+        facadeRef.dispose();
+        return resultOk(value);
+      }
+    });
+    const created = createFilterFacade(tree, [disposeOnLastFilter]);
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    facadeRef = created.value;
+    const res = await facadeRef.validateAll();
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.code).toBe("DISPOSED");
+    }
   });
 });

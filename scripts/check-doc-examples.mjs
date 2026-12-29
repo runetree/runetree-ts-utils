@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -24,7 +24,7 @@ async function preludeFor(guide){
 export async function checkDocExamples({packageRoot,consumer,run,tsc}){
  const guides=['README.md','docs/authoring.md','docs/builder.md','docs/codegen.md',
   'docs/conversion-json.md','docs/conversion-json-schema.md','docs/conversion-to-json-schema.md',
-  'docs/runesets.md','docs/search.md','docs/filter-facade.md','docs/react.md','docs/errors.md'];
+  'docs/runesets.md','docs/search.md','docs/filter-facade.md','docs/react.md','docs/errors.md','docs/worker.md'];
  const files=[];
  for(const [index,guide] of guides.entries()){
   const markdown=await readFile(path.join(packageRoot,guide),'utf8');
@@ -36,7 +36,7 @@ export async function checkDocExamples({packageRoot,consumer,run,tsc}){
   const source=prelude+snippet[2];
   await writeFile(path.join(consumer,filename),source);
   files.push(filename);
-  if(extension!=='tsx'){
+  if(extension!=='tsx'&&guide!=='docs/worker.md'){
    const compiled=await transform(source,{loader:'ts',format:'esm',target:'es2022'});
    const executable=`doc-example-${index}.mjs`;
    await writeFile(path.join(consumer,executable),compiled.code);
@@ -48,5 +48,5 @@ export async function checkDocExamples({packageRoot,consumer,run,tsc}){
   target:'ES2022',lib:['ES2022','DOM'],types:[],jsx:'react-jsx'
  },files}));
  run(process.execPath,[tsc,'-p',path.join(consumer,'tsconfig.docs.json')]);
- return {typechecked:guides,executed:guides.filter(guide=>guide!=='docs/react.md')};
+ return {typechecked:guides,executed:guides.filter(guide=>guide!=='docs/react.md'&&guide!=='docs/worker.md')};
 }

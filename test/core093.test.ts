@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {readFileSync} from "node:fs";
@@ -30,7 +30,7 @@ describe("published core beta adoption", () => {
   it("installs the pinned core and records it as the capacity baseline", () => {
     const pins = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
     const core = pins.devDependencies.runetree;
-    expect(pins.version).toBe(core);
+    // Utils versions independently; compatibility follows the core pins below.
     expect(pins.peerDependencies.runetree).toBe(`^${core}`);
     expect(VERSION).toBe(core);
     expect(idRegistry.coreLimits.version).toBe(core);

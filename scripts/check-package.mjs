@@ -33,7 +33,6 @@ const archive=path.join(work,packed.filename);
 const requireFromRoot=createRequire(path.join(root,'package.json'));
 const coreDirectory=await realpath(path.dirname(requireFromRoot.resolve('runetree/package.json')));
 const coreManifest=JSON.parse(await readFile(path.join(coreDirectory,'package.json'),'utf8'));
-assert.equal(manifest.version,CORE_VERSION,'runetree-utils must release in lockstep with runetree');
 assert.equal(manifest.peerDependencies.runetree,CORE_PEER_RANGE);
 assert.equal(manifest.devDependencies.runetree,CORE_VERSION);
 assert.equal(coreManifest.version,CORE_VERSION);
@@ -68,7 +67,7 @@ run(process.execPath,[process.env.npm_execpath,'install',...installFlags,coreArc
 for(const name of ['runetree','runetree-utils']){
  await assertInstalledPackageFiles(consumer,name);
 }
-const neutral=['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors'];
+const neutral=['boundary','builder','runesets','authoring','codegen','search','filter-facade','conversion/json','conversion/to-json-schema','errors','worker'];
 const neutralCode=`import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {VERSION,tryLoadSchemaDocument,RuneSet,RuneTreeError} from 'runetree';
@@ -82,6 +81,8 @@ import {createFilterFacade,defineFilter} from 'runetree-utils/filter-facade';
 import {inferRuneSetFromJson} from 'runetree-utils/conversion/json';
 import {runeSetToJsonSchema} from 'runetree-utils/conversion/to-json-schema';
 import {formatRuneTreeError,CORE_RULE_MESSAGES,BUILDER_RULE_MESSAGES} from 'runetree-utils/errors';
+import {connectRuneTreeWorker,hostRuneTreeWorker,WORKER_PROTOCOL_VERSION} from 'runetree-utils/worker';
+assert.equal(typeof connectRuneTreeWorker,'function');assert.equal(typeof hostRuneTreeWorker,'function');assert.equal(WORKER_PROTOCOL_VERSION,1);
 const require=createRequire(import.meta.url);
 for(const peer of ['react','@types/react','ajv'])assert.throws(()=>require.resolve(peer));
 assert.equal(VERSION,${JSON.stringify(installedCoreVersion)});
@@ -110,7 +111,7 @@ await (await import('node:fs/promises')).writeFile(new URL('./generated.ts',impo
 assert.equal(searchFields(built.value,{key:'title'}).length,1);assert.equal(searchRunes(built.value,{name:'rootData'}).length,1);
 const {RuneTree,resultOk}=await import('runetree');const fTree=new RuneTree(built.value);
 const fFacade=createFilterFacade(fTree,[defineFilter({id:'title-pass',type:'str',pattern:/^title$/,input:(v)=>resultOk(String(v)),output:(v)=>resultOk(v)})]);
-assert.ok(fFacade.ok);assert.equal(fFacade.value.validateAll().unwrap().valid,true);
+assert.ok(fFacade.ok);assert.equal((await fFacade.value.validateAll()).unwrap().valid,true);
 const exportedSchema=runeSetToJsonSchema(built.value);assert.equal(exportedSchema.draft,'2020-12');assert.ok(exportedSchema.lossy.length>0);
 const errorRules=JSON.parse(await (await import('node:fs/promises')).readFile(require.resolve('runetree/error-rules.json'),'utf8')).rules;
 assert.deepEqual(Object.keys(CORE_RULE_MESSAGES).sort(),Object.keys(errorRules).sort());
@@ -119,6 +120,8 @@ assert.ok(formatRuneTreeError(new Error('[runetree] json.syntax')).endsWith('[js
 console.log(JSON.stringify({core:VERSION,neutralEntries:${JSON.stringify(neutral)},optionalPeersAbsent:true}));`;
 await writeFile(path.join(consumer,'neutral.mjs'),neutralCode);
 const runtime=JSON.parse(run(process.execPath,['neutral.mjs']));
+run(process.execPath,[path.join(consumer,'node_modules/runetree-utils/examples/worker-node.mjs')]);
+runtime.workerNode=true;
 const typeCode=`import {defineRuneSet} from 'runetree-utils/builder';
 import {encodeRuneSet,decodeRuneSet} from 'runetree-utils/runesets';
 import {createRuneSetJD} from 'runetree-utils/authoring';
@@ -128,6 +131,9 @@ import {createFilterFacade,defineFilter} from 'runetree-utils/filter-facade';
 import {inferRuneSetFromJson} from 'runetree-utils/conversion/json';
 import {runeSetToJsonSchema} from 'runetree-utils/conversion/to-json-schema';
 import {formatRuneTreeError} from 'runetree-utils/errors';
+import {browserWorkerTransport,nodeWorkerTransport,connectRuneTreeWorker} from 'runetree-utils/worker';
+export function browserDeclarationCheck(worker:Worker){return connectRuneTreeWorker(browserWorkerTransport(worker));}
+void nodeWorkerTransport;
 const typedSet=defineRuneSet('typed_set',[{entry:{fields:{title:'str'}}}]);
 void [typedSet,formatRuneTreeError,encodeRuneSet,decodeRuneSet,createRuneSetJD,runeSetTypeScript,searchFields,createFilterFacade,defineFilter,inferRuneSetFromJson,runeSetToJsonSchema];`;
 await writeFile(path.join(consumer,'consumer.mts'),typeCode);
@@ -138,7 +144,7 @@ const sizes={};
 for(const entry of neutral){
  const entryFile=path.join(consumer,'entry.mjs');await writeFile(entryFile,`export * from 'runetree-utils/${entry}';`);
  const result=await build({entryPoints:[entryFile],bundle:true,format:'esm',platform:'browser',write:false,metafile:true,logLevel:'silent'});
- for(const input of Object.keys(result.metafile.inputs))assert.ok(!/node_modules[\\/](react|ajv)|node:/.test(input),`${entry} leaked ${input}`);
+ for(const input of Object.keys(result.metafile.inputs)){assert.ok(!/node_modules[\\/](react|ajv)|node:/.test(input),`${entry} leaked ${input}`);if(entry!=='worker')assert.ok(!/runetree-utils[\\/]dist[\\/]worker[\\/]/.test(input),`${entry} leaked the worker adapter`);}
  sizes[entry]=result.outputFiles[0].contents.length;
 }
 const browserSource=`import {definitionVocabulary,encodeRuneSet,decodeRuneSet,rulesDigest} from 'runetree-utils/runesets';
@@ -149,10 +155,23 @@ if(!decoded.ok||rulesDigest(decoded.value)!==rulesDigest(rules))throw Error('def
 const envelope={$id:RUNETREE_SCHEMA,rtInfo:createInfoJD('schema.rtj'),runeSet:rules,data:[]};
 if(!tryLoadSchemaDocument(envelope).ok)throw Error('schema load failed');
 const inferred=await inferRuneSetFromJson({title:'browser'});if(!inferred.runeSet.runes.length)throw Error('inference failed');
+const {connectRuneTreeWorker,browserWorkerTransport}=await import('runetree-utils/worker');
+const {workerDocument}=await import('./node_modules/runetree-utils/examples/worker-document.mjs');
+const worker=new Worker('/worker.js',{type:'module'}),remote=connectRuneTreeWorker(browserWorkerTransport(worker));
+try{
+ const opened=await remote.open({input:JSON.stringify(workerDocument)});if(!opened.ok)throw Error(JSON.stringify(opened.error));
+ const edited=await remote.edit({expectedRevision:0,commands:[{op:'set',path:'/tasks/rtIdx0',key:'done',value:true}]});
+ if(!edited.ok||edited.value.revision!==1)throw Error('worker edit failed');
+ const snapshot=await remote.snapshot();if(!snapshot.ok||!snapshot.value.document.data[0].branches[0].done)throw Error('worker snapshot failed');
+}finally{remote.dispose();worker.terminate();}
 globalThis.result={passed:true};`;
 await writeFile(path.join(consumer,'browser.mjs'),browserSource);
 const browserBundle=await build({entryPoints:[path.join(consumer,'browser.mjs')],bundle:true,format:'esm',platform:'browser',write:false,logLevel:'silent'});
-const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/bundle.js'?'text/javascript':'text/html');res.end(req.url==='/bundle.js'?browserBundle.outputFiles[0].text:'<script type="module" src="/bundle.js"></script>');});
+await writeFile(path.join(consumer,'browser-worker.mjs'),`import {hostRuneTreeWorker,browserWorkerHostTransport} from 'runetree-utils/worker';
+import {workerDocument} from './node_modules/runetree-utils/examples/worker-document.mjs';
+hostRuneTreeWorker(browserWorkerHostTransport(self),{expect:workerDocument.runeSet});`);
+const workerBundle=await build({entryPoints:[path.join(consumer,'browser-worker.mjs')],bundle:true,format:'esm',platform:'browser',write:false,logLevel:'silent'});
+const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/'?'text/html':'text/javascript');res.end(req.url==='/worker.js'?workerBundle.outputFiles[0].text:req.url==='/bundle.js'?browserBundle.outputFiles[0].text:'<script type="module" src="/bundle.js"></script>');});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const browsers=[];
 try{for(const [name,engine]of Object.entries({chromium,firefox,webkit})){
  const browser=await engine.launch({headless:true});try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>globalThis.result?.passed,{timeout:20000});assert.deepEqual(errors,[]);browsers.push({name,version:browser.version(),passed:true});}finally{await browser.close();}

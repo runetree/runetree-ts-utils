@@ -22,6 +22,7 @@
 # Node
 /node_modules
 npm-debug.log
+/debug.log
 yarn-error.log
 
 # IDEs and editors

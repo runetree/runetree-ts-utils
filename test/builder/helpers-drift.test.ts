@@ -57,6 +57,9 @@ describe("message format", () => {
     expect(link?.rule).toBe("definition.key.format");
     expect(ruleMessage("definition.key.format", {name: "key", key})).toBe(link?.message);
     expect(excerpt(key)).toBe(link?.args?.["key"]);
+    expect(excerpt(Object.create(null))).toBe("[unprintable]");
+    expect(excerpt("a".repeat(119) + "\uD83D\uDE00")).toBe("a".repeat(119) + "...(+2)");
+    expect(ruleMessage("test.rule", {a: 1}, ["seg", 0])).toBe("[runetree] test.rule at seg.0: a=1");
   });
 
   test("assertAllowedKeys throws core's definition.keys.unknown", () => {
@@ -106,5 +109,15 @@ describe("jsonEqual", () => {
     expect(jsonEqual({a: undefined}, {})).toBe(false);
     expect(jsonEqual(<FieldConstraint>{enum: ["a"]}, {enum: ["a"]})).toBe(true);
     expect(jsonEqual(new Date(0), new Date(0))).toBe(false);
+    expect(jsonEqual([1], [1, 2])).toBe(false);
+    expect(jsonEqual({a: 1}, {b: 1})).toBe(false);
+  });
+
+  test("isConstraintObj handles symbol keys, throwing proxies, undefined fieldType, and code point lengths", () => {
+    expect(isConstraintObj({[Symbol("s")]: 1})).toBe(false);
+    expect(isConstraintObj(new Proxy({}, {getPrototypeOf() {throw new Error("boom");}}))).toBe(false);
+    expect(isConstraintObj({minLength: 1})).toBe(true);
+    expect(isConstraintObj({const: "\uD83D\uDE00".repeat(130)}, "str")).toBe(true);
+    expect(isConstraintObj({const: "\uD83D\uDE00".repeat(257)}, "str")).toBe(false);
   });
 });

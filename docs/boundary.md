@@ -21,7 +21,7 @@ if (!checked.ok) {
 ```
 
 [examples/messages.rtj](../examples/messages.rtj) is a small schema-only RuneSet of message Runes (an order with
-indexed line items and an optional note per line, an inherited field set and a Rune with record metadata).
+indexed line items and an optional note per line, an inherited field set and a Rune with node metadata).
 
 ## Forms
 
@@ -35,7 +35,7 @@ indexed line items and an optional note per line, an inherited field set and a R
 Anything else, including `undefined` from a failed lookup, throws `ContractError` from all three forms: that is a
 programming error, not bad data.
 
-The clean copy is a new RuneDataJD built from the value: `rune` is the numeric id on every record, field values
+The clean copy is a new RuneDataJD built from the value: `rune` is the numeric id on every node, field values
 and metadata are copied, and nothing is shared with the input. It is exactly what was checked, so later changes
 to the input cannot affect it. `T` is your assertion about its type (default `RuneDataJD`); for checked types use
 core's typed model (`RuneRecordData<M, "orderPlaced">` from a typed RuneSet) or
@@ -46,17 +46,17 @@ core's typed model (`RuneRecordData<M, "orderPlaced">` from a typed RuneSet) or
 The value must be ordinary JSON data (what `JSON.parse` produces) in RuneDataJD form, the shape
 `RuneData.toRTJ(true)` writes:
 
-- Every record is a plain object of field values plus `rune` and `stave`; children are records in `branches`.
+- Every node is a plain object of field values plus `rune` and `stave`; children are nodes in `branches`.
 - Every branch gives `rune` as the numeric Rune id and `stave` as its real key: a named key, or `rtIdx0`,
   `rtIdx1`, ... in order under an indexed parent. Rune names and the `rtIdxN` append token are not accepted below
-  the top record.
-- The top record may give `rune` as the expected Rune's id or name, or leave it out. It may leave out `stave`; a
-  given stave must be a valid record stave and is kept in the copy. It is not a placement key: any valid record
-  stave passes, including an indexed key such as `rtIdx5` or the `rtIdxN` append token, because where the record
+  the top node.
+- The top node may give `rune` as the expected Rune's id or name, or leave it out. It may leave out `stave`; a
+  given stave must be a valid node stave and is kept in the copy. It is not a placement key: any valid node
+  stave passes, including an indexed key such as `rtIdx5` or the `rtIdxN` append token, because where the node
   goes is checked when it is added to a tree.
-- `rtInfo` is optional. When present it must be compact Info whose `name` is the record's stave. It is kept for
+- `rtInfo` is optional. When present it must be compact Info whose `name` is the node's stave. It is kept for
   Runes with `dataInfo: true` and dropped for other Runes, as insertion does; RuneTree creates it on insertion
-  when it is missing. A top record with `rtInfo` but no `stave` is checked with `rtInfo.name` as its stave, and
+  when it is missing. A top node with `rtInfo` but no `stave` is checked with `rtInfo.name` as its stave, and
   the copy keeps that `rtInfo`: add the copy under that same stave, or remove its `rtInfo` and let RuneTree
   create new metadata; adding it under another stave fails with `record.info.stave-mismatch`.
 - A member set to `undefined` is not JSON and is rejected; leave a field out instead.
@@ -67,21 +67,21 @@ depth and value budgets.
 
 ## What is checked
 
-Every record, at every level, gets the same two per-record checks that `IRuneData.isValid()` runs on a live tree:
+Every node, at every level, gets the same two per-node checks that `IRuneData.isValid()` runs on a live tree:
 
-- `IRune.validateData`: the record's identity (`stave`, `rune`), field values (required, type, constraints,
+- `IRune.validateData`: the node's identity (`stave`, `rune`), field values (required, type, constraints,
   undeclared members, inherited fields) and `rtInfo`.
 - `IRune.validateStruct`: its direct children against its Rune: allowed child Runes, unique staves, indexed key
   order, `minCount`/`maxCount`.
 
-The first failure stops the check. Its error carries core's rule ID and arguments, the failing record's path in
-`error.context.path` (`[]` for the top record, then `"branches", <index>` per level) and core's own error as its
-`cause`. Where core's per-record check wraps a rule it raises as a plain `Error` (currently `record.info.invalid`)
+The first failure stops the check. Its error carries core's rule ID and arguments, the failing node's path in
+`error.context.path` (`[]` for the top node, then `"branches", <index>` per level) and core's own error as its
+`cause`. Where core's per-node check wraps a rule it raises as a plain `Error` (currently `record.info.invalid`)
 in `validate.threw`, the boundary reports the wrapped rule. Pass the error to [`formatRuneTreeError`](errors.md)
 for readable text.
 
-A record is checked on its own, not at a place in a tree. A Rune that requires a parent can be checked without
-one; its children and counts are still checked. For that check the record stands under one declared parent that
+A node is checked on its own, not at a place in a tree. A Rune that requires a parent can be checked without
+one; its children and counts are still checked. For that check the node stands under one declared parent that
 lists the Rune among its children; which one does not change the result, and a Rune no parent accepts is
 rejected. Adding the copy to a RuneTree applies the placement rules (allowed parent, sibling keys already in the
 tree, document limits) as usual.

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 import {expect,test} from 'vitest';
 import {cpSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
@@ -12,11 +12,16 @@ const root=fileURLToPath(new URL('../',import.meta.url)),
 
 test('package.json moves version and both runetree pins together, peer as a ^ range',()=>{
  const text=JSON.stringify({name:'runetree-utils',version:'0.9.5-beta.3',peerDependencies:{runetree:'^0.9.5-beta.3'},devDependencies:{runetree:'0.9.5-beta.3'}},null,2)+'\n';
- const out=JSON.parse(setPackageVersion(text,'0.9.6'));
+ const out=JSON.parse(setPackageVersion(text,'0.9.6','0.9.6'));
  expect(out.version).toBe('0.9.6');
  expect(out.devDependencies.runetree).toBe('0.9.6');
  expect(out.peerDependencies.runetree).toBe('^0.9.6');
  expect(()=>setPackageVersion(JSON.stringify({version:'1'}),'0.9.6')).toThrow();
+});
+
+test('utils-only version changes preserve core pins',()=>{
+ const text=JSON.stringify({version:'0.9.6',devDependencies:{runetree:'0.9.6'},peerDependencies:{runetree:'^0.9.6'}},null,2)+'\n';
+ expect(JSON.parse(setPackageVersion(text,'0.9.7'))).toEqual({version:'0.9.7',devDependencies:{runetree:'0.9.6'},peerDependencies:{runetree:'^0.9.6'}});
 });
 
 test('JSON edits keep CRLF, key order and refuse non-canonical formatting',()=>{
@@ -43,14 +48,14 @@ test('changelog release needs Unreleased entries and a new version',()=>{
  expect(()=>releaseChangelog('## [Unreleased]\n\n## [0.9.5] - x\n','0.9.6','2026-12-13')).toThrow(/no Unreleased entries/);
 });
 
-test('a full run on a copy of this repository leaves it consistent for the lockstep checks',async()=>{
+test('a full run on a copy of this repository leaves it consistent with independently selected core versions',async()=>{
  const work=mkdtempSync(path.join(tmpdir(),'utils-set-version-'));
  try{
   for(const entry of ['package.json','contracts','scripts','src/runesets','.github','pnpm-workspace.yaml','CHANGELOG.md']){
    cpSync(path.join(root,entry),path.join(work,entry),{recursive:true});
   }
   // A version the repository is never at, so every file must change.
-  const target='0.99.0',result=await setVersion(work,target,{coreIntegrity:integrity});
+  const target='0.99.0',result=await setVersion(work,target,{coreVersion:target,coreIntegrity:integrity});
   expect(result.changed).toContain('package.json');
   const manifest=JSON.parse(readFileSync(path.join(work,'package.json'),'utf8')),
    registry=JSON.parse(readFileSync(path.join(work,'contracts/runesets/id-registry.json'),'utf8'));
@@ -60,6 +65,11 @@ test('a full run on a copy of this repository leaves it consistent for the locks
   expect(readFileSync(path.join(work,'scripts/release-artifact.mjs'),'utf8')).toContain(integrity);
   expect(readFileSync(path.join(work,'.github/workflows/release.yml'),'utf8')).toContain(`default: ${target}`);
   expect(readFileSync(path.join(work,'pnpm-workspace.yaml'),'utf8')).toContain(`|| ${target}`);
+  await setVersion(work,'0.99.1',{coreIntegrity:integrity});
+  const independent=JSON.parse(readFileSync(path.join(work,'package.json'),'utf8'));
+  expect(independent.version).toBe('0.99.1');
+  expect(independent.devDependencies.runetree).toBe(target);
+  expect(independent.peerDependencies.runetree).toBe('^'+target);
   await expect(setVersion(work,'0.9.6.1',{coreIntegrity:integrity})).rejects.toThrow(/Not a release version/);
  }finally{
   rmSync(work,{recursive:true,force:true});

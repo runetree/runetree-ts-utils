@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {RuneFieldType, RUNESET_LIMITS} from "runetree";
@@ -23,8 +23,7 @@ const IGNORED_ROOT = new Set(["$id", "rtInfo", "version", "lang"]),
     int: "int32",
     uint: "uint32"
   },
-  USER_FIELD_TYPES = new Set<string>(Object.values(RuneFieldType)
-    .filter((type) => type !== RuneFieldType.KEY && type !== RuneFieldType.ID));
+  FIELD_TYPES = new Set<string>(Object.values(RuneFieldType));
 
 function integer(value: unknown, label: string, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < min || value > max) {
@@ -66,7 +65,7 @@ function normalizeType(value: unknown, label: string): string {
     throw new ContractError("UNKNOWN_TYPE", `${label} type must be a string.`);
   }
   const normalized = TYPE_ALIASES[value] ?? value;
-  if (!USER_FIELD_TYPES.has(normalized)) {
+  if (!FIELD_TYPES.has(normalized)) {
     throw new ContractError("UNKNOWN_TYPE", `${label} has unknown type '${value}'.`);
   }
   return normalized;
@@ -226,7 +225,7 @@ export function rulesCanonical(definition: unknown): string {
     runes = root["runes"].map((entry, index) => projectRune(entry, index));
   uniqueById(fields, "fields");
   uniqueById(runes.map((rune) => {
-    return {id: <number>rune["id"]}; 
+    return {id: <number>rune["id"]};
   }), "runes");
   fields.sort((left, right) => left.id - right.id);
   runes.sort((left, right) => <number>left["id"] - <number>right["id"]);

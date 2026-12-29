@@ -1,6 +1,6 @@
 # Find schema members and data nodes
 
-Use `runetree-utils/search` to populate an editor's field list, find node types with indexed children, or find data nodes of a particular type.
+Use `runetree-utils/search` to populate an editor's field list, find Runes with indexed children, or find data nodes of a particular type.
 
 ```ts
 import {tryCreateRuneSet} from "runetree";
@@ -16,7 +16,7 @@ const indexedTypes = searchRunes(runeSet, {childKeys: "indexed"});
 
 ## Schema queries
 
-`searchRunes(runeSet: IRuneSet, query: RuneSearch): IRune[]` finds rune definitions. `searchFields(runeSet: IRuneSet, query: FieldSearch): IRuneField[]` finds field definitions. Results are live core objects, not detached JSON copies.
+`searchRunes(runeSet: IRuneSet, query: RuneSearch): IRune[]` finds Rune definitions. `searchFields(runeSet: IRuneSet, query: FieldSearch): IRuneField[]` finds field definitions. Results are live core objects, not detached JSON copies.
 
 Queries select the **first recognized criterion**, rather than combining every property:
 
@@ -27,7 +27,7 @@ Queries select the **first recognized criterion**, rather than combining every p
 
 Structural properties `minCount`, `maxCount`, and `childKeys` are combined when that group is selected. For example, `{name: "book", childKeys: "indexed"}` searches by name alone. To combine other conditions, explicitly filter the returned array.
 
-Relationship arrays match any listed ID. Schema relationship searches make one pass per ID and can return a rune more than once. `props` normally matches a subset; `checkData: true` changes it to exact property matching, including in `searchRunes`.
+Relationship arrays match any listed ID. Schema relationship searches make one pass per ID and can return a Rune more than once. `props` normally matches a subset; `checkData: true` changes it to exact property matching, including in `searchRunes`.
 
 ## Data queries
 

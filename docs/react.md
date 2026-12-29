@@ -36,7 +36,7 @@ The provider does not create, clone, or dispose of the tree. Nested providers us
 | Hook | Subscription |
 | --- | --- |
 | `useTreeSelector(tree, select, options?)` | Tree commit batches |
-| `useStaveSelector(node, select, options?)` | Node changes; set `children: true` to include descendant notifications |
+| `useStaveSelector(node, select, options?)` | Node changes; descendants are excluded by default; set `children: true` to include descendant notifications |
 
 Both use `useSyncExternalStore`. Selectors must be pure. The default equality check is `Object.is`; scalar projections are straightforward. If a selector creates a fresh object or array on each call, supply `isEqual` that recognizes equivalent output. Otherwise the snapshot can keep changing even when the underlying data has not changed. Conversely, returning a mutable node itself may hide changes because its identity stays the same.
 

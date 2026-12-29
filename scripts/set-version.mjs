@@ -1,13 +1,13 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
-// Moves runetree-utils to a new version in lockstep with runetree: one version for both packages.
-// Run it after that runetree version is published, because it records the published core archive's integrity.
+// Versions runetree-utils independently; preserves the core pin unless --core-version is supplied.
+// The selected core version must be published; its archive integrity is recorded.
 //
-//   node scripts/set-version.mjs <version> [--changelog [YYYY-MM-DD]] [--core-integrity <sha512-...>] [--dry-run]
+//   node scripts/set-version.mjs <version> [--changelog [YYYY-MM-DD]] [--core-version <version>] [--core-integrity <sha512-...>] [--dry-run]
 //
 // It changes, keeping each file's line endings and formatting:
-//   package.json                         version, devDependencies.runetree (exact), peerDependencies.runetree (^version)
+//   package.json                         version, devDependencies.runetree (exact), peerDependencies.runetree (^coreVersion)
 //   contracts/runesets/id-registry.json  coreLimits.version, then regenerates src/runesets/contract.generated.ts
 //   scripts/release-artifact.mjs         CORE_INTEGRITY of the published runetree archive
 //   .github/workflows/release.yml        default of the version input
@@ -45,13 +45,15 @@ function rewriteJson(text,where,change){
  return render(value);
 }
 
-export function setPackageVersion(text,version){
+export function setPackageVersion(text,version,coreVersion){
  return rewriteJson(text,'package.json',manifest=>{
   assert.ok(manifest.devDependencies?.runetree,'package.json has no devDependencies.runetree');
   assert.ok(manifest.peerDependencies?.runetree,'package.json has no peerDependencies.runetree');
   manifest.version=version;
-  manifest.devDependencies.runetree=version;
-  manifest.peerDependencies.runetree='^'+version;
+  if(coreVersion!==undefined){
+   manifest.devDependencies.runetree=coreVersion;
+   manifest.peerDependencies.runetree='^'+coreVersion;
+  }
  });
 }
 
@@ -102,16 +104,18 @@ async function publishedCoreIntegrity(version){
  return metadata.dist.integrity;
 }
 
-export async function setVersion(root,version,{changelogDate,coreIntegrity,dryRun=false}={}){
+export async function setVersion(root,version,{changelogDate,coreVersion,coreIntegrity,dryRun=false}={}){
  assert.match(version??'',VERSION,`Not a release version: ${version}`);
- const file=name=>path.join(root,name),read=name=>readFileSync(file(name),'utf8'),
-  integrity=coreIntegrity??await publishedCoreIntegrity(version),
+ const file=name=>path.join(root,name),read=name=>readFileSync(file(name),'utf8');
+ coreVersion??=JSON.parse(read('package.json')).devDependencies.runetree;
+ assert.match(coreVersion??'',VERSION,'Not a core release version');
+ const integrity=coreIntegrity??await publishedCoreIntegrity(coreVersion),
   changes=[
-   ['package.json',text=>setPackageVersion(text,version)],
-   ['contracts/runesets/id-registry.json',text=>setRegistryCoreVersion(text,version)],
+   ['package.json',text=>setPackageVersion(text,version,coreVersion)],
+   ['contracts/runesets/id-registry.json',text=>setRegistryCoreVersion(text,coreVersion)],
    ['scripts/release-artifact.mjs',text=>setCoreIntegrity(text,integrity)],
    ['.github/workflows/release.yml',text=>setReleaseDefault(text,version)],
-   ['pnpm-workspace.yaml',text=>addReleaseAgeExclusion(text,version)],
+   ['pnpm-workspace.yaml',text=>addReleaseAgeExclusion(text,coreVersion)],
    ...(changelogDate?[['CHANGELOG.md',text=>releaseChangelog(text,version,changelogDate)]]:[])
   ],
   // Compute every edit before writing any, so a failed check leaves the tree unchanged.
@@ -126,7 +130,7 @@ export async function setVersion(root,version,{changelogDate,coreIntegrity,dryRu
   assert.equal(generated.status,0,`Contract regeneration failed:\n${generated.stdout}${generated.stderr}`);
   changed.push('src/runesets/contract.generated.ts');
  }
- return {version,coreIntegrity:integrity,changed,dryRun};
+ return {version,coreVersion,coreIntegrity:integrity,changed,dryRun};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
@@ -134,11 +138,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1]
   const index=args.indexOf(name);
   return index<0?undefined:args[index+1]&&!args[index+1].startsWith('--')?args[index+1]:'';
  };
- assert.ok(version&&!version.startsWith('--'),'Usage: node scripts/set-version.mjs <version> [--changelog [YYYY-MM-DD]] [--core-integrity <sha512-...>] [--dry-run]');
+ assert.ok(version&&!version.startsWith('--'),'Usage: node scripts/set-version.mjs <version> [--changelog [YYYY-MM-DD]] [--core-version <version>] [--core-integrity <sha512-...>] [--dry-run]');
  const changelog=option('--changelog'),
   changelogDate=changelog===undefined?undefined:(changelog||new Date().toISOString().slice(0,10)),
   result=await setVersion(fileURLToPath(new URL('../',import.meta.url)),version,{changelogDate,
-   coreIntegrity:option('--core-integrity')||undefined,dryRun:args.includes('--dry-run')});
+   coreVersion:option('--core-version')||undefined,coreIntegrity:option('--core-integrity')||undefined,dryRun:args.includes('--dry-run')});
  console.log(JSON.stringify(result,null,2));
  console.log('Next: pnpm install, npm run verify, npm run test:package. Documentation naming the published version changes only after publication.');
 }

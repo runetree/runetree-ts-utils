@@ -18,10 +18,14 @@ For a document whose `task` record has `done: "no"`, this prints the root cause 
 
 ```text
 Record of rune 'task': field 'done' is not a valid bool. [record.field.invalid]
-  docs: https://github.com/runetree/runetree-ts/blob/v0.9.6/docs/errors.md#record-field-invalid
+  docs: https://github.com/runetree/runetree-ts/blob/v0.9.7/docs/reference/errors.md#record-field-invalid
   in: Record 'rtIdx0' does not fit its RuneSet. [record.build]
   in: Document 'taskRunes.json' has records that do not fit its RuneSet. [doc.build]
 ```
+
+Version 0.9.7 corrects how documentation links are routed. The published 0.9.6 archive keeps its original link code; upgrade, or pass `docsBaseUrl` to choose the target yourself.
+
+The guides use “node” for document data; exact error messages and `record.*` rule IDs retain their runtime spelling. See the [shared vocabulary](https://github.com/runetree/runetree-ts/blob/main/docs/reference/vocabulary.md#exact-names-in-the-api-and-specification).
 
 ## API
 
@@ -30,8 +34,8 @@ Record of rune 'task': field 'done' is not a valid bool. [record.field.invalid]
 | `formatRuneTreeError(error, options?)` | Multi-line text: root cause first, then the wrapping errors. |
 | `explainRuneTreeError(error, options?)` | The same information as data (`rule`, `code`, `message`, `compact`, `path`, `args`, `docs`, `causes`) for UIs and logs. |
 | `describeRule(rule, args?)` | The sentence for one rule, or `undefined` when the catalog does not know the rule. |
-| `ruleDocsUrl(rule, docsBaseUrl?)` | Link to the rule in core's `docs/errors.md`; the anchor is the rule ID with dots replaced by hyphens. |
-| `defaultDocsBaseUrl()` | Core's `docs/errors.md` at the release tag of the installed core (`v<VERSION>`). |
+| `ruleDocsUrl(rule, docsBaseUrl?)` | Link to core's `docs/reference/errors.md` or the utilities builder catalog; the anchor is the rule ID with dots replaced by hyphens. An explicit base overrides either default. |
+| `defaultDocsBaseUrl()` | Core's `docs/reference/errors.md` at the release tag of the installed core (`v<VERSION>`). |
 | `RULE_MESSAGES` | The catalog: one sentence builder per rule ID. |
 | `CORE_RULE_MESSAGES`, `BUILDER_RULE_MESSAGES` | The core and builder parts of the catalog. |
 
@@ -49,4 +53,4 @@ The catalog has two parts. `CORE_RULE_MESSAGES` covers every rule in `runetree/e
 rule list shipped with core. `BUILDER_RULE_MESSAGES` covers the rules `runetree-utils/builder` owns (the `builder.*`
 rules and `internal.builder.incomplete`), listed in `src/builder/error-rules.json`. `RULE_MESSAGES` merges both. Tests
 fail when a rule is missing, when an entry reads different argument names than its manifest, or when a rule appears in
-both manifests. The `docs` link points into core's error page, which does not list builder rules.
+both manifests. Core rules link to core's reference catalog. Builder rules link to the [builder rule catalog](builder.md#rule-catalog) in this package. Defaults target the matching release tag; a corrected source link will become publicly available when that source is released. Use `docsBaseUrl` for a deployed copy of the documentation.

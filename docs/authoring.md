@@ -34,7 +34,7 @@ const tree = tryInstantiateDataDocument(schema, initial.value).unwrap();
 // Use this metadata to mark fields that users should replace.
 console.log(initial.placeholders); // {path, key, value}[]
 
-// Prepare one new book record; inserting it is a separate core operation.
+// Prepare one new book node; inserting it is a separate core operation.
 const draftBook = placeHolderRune(runeSet, "book");
 ```
 
@@ -44,21 +44,21 @@ For storing or exchanging a schema without data, use core's schema-only APIs ins
 
 | Function | Purpose |
 | --- | --- |
-| `placeHolderData(runeSet, options?)` | Generate required root nodes and their required descendants; returns `{value: RuneDataJD[], placeholders}`. Returns an empty array when no root node is required. |
-| `placeHolderRune(runeSet, rune, options?)` | Generate one record by rune ID or name, with required descendants and fields; returns `{value: RuneDataJD, placeholders}`. The system root cannot be selected. |
+| `placeHolderData(runeSet, options?)` | Prepare JSON for required root nodes and their required descendants; returns `{value: RuneDataJD[], placeholders}`. Returns an empty array when no root node is required. |
+| `placeHolderRune(runeSet, rune, options?)` | Prepare JSON for one node governed by the selected Rune, with required descendants and field values; returns `{value: RuneDataJD, placeholders}`. The system root cannot be selected. |
 | `placeHolderValue(field: RuneFieldJD)` | Generate one valid `JDValue` from a standalone field definition. |
 
-The node builders accept either a loaded `IRuneSet` or a JSON `RuneSetJD`, validate through core, and leave their inputs unchanged. They prepare data; they do not insert it into your existing tree.
+The node builders accept either a loaded `IRuneSet` or a JSON `RuneSetJD`, validate through core, and leave their inputs unchanged. They prepare node JSON; they do not create live nodes in your existing tree.
 
 Options are `{limits?, maxNodes?}`. `limits` forwards partial core processing limits; `maxNodes` caps generated nodes and defaults to the effective `limits.maxRecords`. Exceeding a budget throws `ContractError("LIMIT")`.
 
-Placeholder values favor `const`, then a usable `enum` member, then a type-specific default. They are valid filler, not business data. In particular, UUID defaults are deterministic: `uuid` uses nil and `uuid-v7` uses `017f22e2-79b0-7cc3-98c4-dc0c0c07398f`. They provide no uniqueness, randomness, or current timestamp.
+Placeholder values favor `const`, then a usable `enum` member, then a type-specific default. They are valid filler, not business data. In particular, UUID defaults are deterministic: `uuid` uses the all-zero UUID and `uuid-v7` uses `017f22e2-79b0-7cc3-98c4-dc0c0c07398f`. They provide no uniqueness, randomness, or current timestamp.
 
 Core rejects contradictory definitions before generation, including optional or unused fields. A definition that is valid but offers no usable placeholder can fail when that value is needed. For example, a `numb` field with `minimum: 1`, `maximum: 4`, and `multipleOf: 5` has no usable value. An integer interval between 0.2 and 0.8 is instead rejected at declaration, even for an optional or unused field. These failures throw `ContractError("INVALID_VALUE")`, with core errors retained as causes when applicable.
 
 ## Build a schema editor
 
-`createRuneSetJD(name: string)` creates an empty JSON definition with fresh metadata. It does not define any application runes or fields.
+`createRuneSetJD(name: string)` creates an empty JSON definition with fresh metadata. It does not define any application Runes or fields.
 
 `USER_FIELD_TYPES` lists the 24 assignable value field types, excluding reserved `rune` and `stave`. `checkTypeName(name)` returns a canonical field type or `undefined`; it accepts aliases such as `string`, `number`, `float`, `boolean`, `integer`, `int`, and `uint`.
 

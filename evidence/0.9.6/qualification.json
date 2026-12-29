@@ -1,0 +1,97 @@
+{
+  "documentation": {
+    "typechecked": [
+      "README.md",
+      "docs/authoring.md",
+      "docs/builder.md",
+      "docs/codegen.md",
+      "docs/conversion-json.md",
+      "docs/conversion-json-schema.md",
+      "docs/conversion-to-json-schema.md",
+      "docs/runesets.md",
+      "docs/search.md",
+      "docs/filter-facade.md",
+      "docs/react.md",
+      "docs/errors.md"
+    ],
+    "executed": [
+      "README.md",
+      "docs/authoring.md",
+      "docs/builder.md",
+      "docs/codegen.md",
+      "docs/conversion-json.md",
+      "docs/conversion-json-schema.md",
+      "docs/conversion-to-json-schema.md",
+      "docs/runesets.md",
+      "docs/search.md",
+      "docs/filter-facade.md",
+      "docs/errors.md"
+    ]
+  },
+  "package": "runetree-utils",
+  "version": "0.9.6",
+  "commit": "16ce65b06ad30b15336674202e6c8ff59ebddb03a16b47b2701c9a86c1a2ce67",
+  "node": "v24.22.3",
+  "platform": "linux-x64",
+  "integrity": "sha512-bEerijcLCGFyY6xJBE9KYPGDKrRmgxN5gU6+8PGUY0Lx1EKxbPitQUq3rE8cHaBv6r/m7AJdOUwWpNMTkSkZRQ==",
+  "archive": "/home/runner/work/runetree-ts-utils/runetree-ts-utils/tmp/package-qualification/run-jCITG7/runetree-utils-0.9.6.tgz",
+  "sha256": "c59965053c71f72f0ca8c58711ce9a27f4ce0c12225cecec6d3e96ab94c159af",
+  "core": {
+    "archive": "/home/runner/work/runetree-ts-utils/runetree-ts-utils/tmp/package-qualification/run-jCITG7/runetree-0.9.6.tgz",
+    "integrity": "sha512-LIvrzqbYfmVwqG1KWhbZlfVCC4fM7pf0WXD4K/lObu7uSsWbP8CFXBUkEwzikXtUvKu6BnrqHbQP4gi9cgJwTA==",
+    "packageVersion": "0.9.6",
+    "runtimeVersion": "0.9.6",
+    "sha256": "dc73fda8e143845b961962affa2074eda05920a5856ce2e63ae4dd56ca71a2b4"
+  },
+  "consumer": "/tmp/runetree-utils-qualification-7vgGXL/consumer",
+  "installation": "npm offline tarball installs with strict peer resolution",
+  "runtime": {
+    "core": "0.9.6",
+    "neutralEntries": [
+      "boundary",
+      "builder",
+      "runesets",
+      "authoring",
+      "codegen",
+      "search",
+      "filter-facade",
+      "conversion/json",
+      "conversion/to-json-schema",
+      "errors"
+    ],
+    "optionalPeersAbsent": true
+  },
+  "declarations": "passed without optional peers, then all entries",
+  "browser": [
+    {
+      "name": "chromium",
+      "version": "158.0.8127.18",
+      "passed": true
+    },
+    {
+      "name": "firefox",
+      "version": "159.0",
+      "passed": true
+    },
+    {
+      "name": "webkit",
+      "version": "27.2",
+      "passed": true
+    }
+  ],
+  "entryBundleBytes": {
+    "boundary": 291088,
+    "builder": 303599,
+    "runesets": 371074,
+    "authoring": 348424,
+    "codegen": 9430,
+    "search": 6685,
+    "filter-facade": 306169,
+    "conversion/json": 342267,
+    "conversion/to-json-schema": 318531,
+    "errors": 317457
+  },
+  "clientDirectives": "preserved",
+  "license": "Apache-2.0",
+  "optionalEntries": "passed"
+}

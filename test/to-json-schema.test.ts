@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {readFileSync} from "node:fs";
@@ -367,7 +367,7 @@ describe("4. rejections, indexed parent scoping, dataInfo regression, and bindRu
       rtInfo: createInfoJD("named_1", true),
       branches: [{stave: "e_1", rune: 3, title: "a", meta: {toJSON: "nope"}}]
     }]))).toBe(false);
-    // dataInfo: true requires rtInfo (RTJ v1); dataInfo: false/omitted forbids it (Decision 3).
+    // Tracked records require metadata; other records may omit it.
     const untracked = makeDoc(rs, [{stave: "named_1", rune: 2, branches: [{stave: "my_entry", rune: 3, title: "ok"}]}]);
     expect(validate(untracked)).toBe(false);
     expect(tryCreatePortableRuneTree(untracked).ok).toBe(false);
@@ -377,17 +377,42 @@ describe("4. rejections, indexed parent scoping, dataInfo regression, and bindRu
       rtInfo: createInfoJD("named_1", true),
       branches: [{stave: "e_1", rune: 3, title: "a"}]
     }]))).toBe(true);
-    // Confirmed Decision 3 (Choice 2): exported schema forbids stray rtInfo on dataInfo: false/omitted records.
-    // Core (runetree-ts, separate repo) should silently ignore stray rtInfo on load so toRTJ() omits it.
+    // Valid optional metadata is accepted, then discarded by core on untracked records.
     const recordWithStrayRtInfo = makeDoc(rs, [{
       stave: "box_1",
       rune: 1,
       rtInfo: createInfoJD("box_1", true),
       branches: [{stave: "rtIdx0", rune: 3, title: "a"}]
     }]);
-    expect(validate(recordWithStrayRtInfo)).toBe(false);
+    expect(validate(recordWithStrayRtInfo)).toBe(true);
     expect(tryCreatePortableRuneTree(recordWithStrayRtInfo).ok).toBe(true);
   });
+
+  for (const draft of DRAFTS) {
+    for (const dataInfo of [false, true]) {
+      it(`accepts metadata in document and records targets (${draft}, dataInfo=${dataInfo})`, () => {
+        const rs = makeRuneSet("metadata_rs", [], [{id: 1, name: "entry", dataInfo}]);
+        const record = {rune: 1, stave: "entry_1", rtInfo: createInfoJD("entry_1", true)};
+        const document = makeDoc(rs, [record]);
+        const loaded = tryCreatePortableRuneTree(document).unwrap();
+        expect(loaded.toRTJ().data[0]?.rtInfo).toEqual(dataInfo ? record.rtInfo : undefined);
+        for (const target of ["document", "records"] as const) {
+          const exported = runeSetToJsonSchema(rs, {draft, target});
+          const validate = compileValidator(exported.schema, draft);
+          expect(validate(target === "document" ? document : record)).toBe(true);
+          const absent = {rune: 1, stave: "entry_1"};
+          expect(validate(target === "document" ? makeDoc(rs, [absent]) : absent)).toBe(!dataInfo);
+          expect(validate(target === "document" ? makeDoc(rs, [{...record, rtInfo: {}}]) : {...record, rtInfo: {}}))
+            .toBe(false);
+          expect(exported.lossy.some((loss) => loss.code === "RECORD_METADATA")).toBe(true);
+          // Cross-property equality is deliberately left to core and identified in the loss report.
+          const mismatched = {...record, rtInfo: {...record.rtInfo, name: "other_entry"}};
+          expect(validate(target === "document" ? makeDoc(rs, [mismatched]) : mismatched)).toBe(true);
+          expect(tryCreatePortableRuneTree(makeDoc(rs, [mismatched])).ok).toBe(false);
+        }
+      });
+    }
+  }
 
   it("enforces bindRuneSet on document target and rejects bindRuneSet on records target", () => {
     const rs = makeRuneSet("bound_rs", [], [{id: 1, name: "item", parentIds: [0]}], 3);

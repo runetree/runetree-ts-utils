@@ -2,14 +2,16 @@
 
 `runetree-utils` helps you build tools and applications on top of RuneTree: create initial data for an editor, infer a schema from JSON, generate TypeScript types, query a tree, or connect it to React.
 
-RuneTree owns schema validation, data validation, and tree mutations. This package adds helpers around those APIs. A **RuneSet** describes available node types (**runes**), their fields, and their relationships. A tree contains instances of those types; **RTJ** is their JSON representation.
+RuneTree owns schema validation, data validation, and tree mutations. This package adds helpers around those APIs. A **RuneSet** is the document schema, containing **Runes** and shared field definitions. Each Rune governs the shape, valid values, and structural rules of nodes in the tree; **RTJ** carries the schema and stored nodes as JSON. See the [core vocabulary](https://github.com/runetree/runetree-ts/blob/main/docs/reference/vocabulary.md).
 
-> This checkout targets `runetree-utils@0.9.6` and core `runetree@0.9.6` (the two packages release in lockstep under the same version; the core peer range is `^0.9.6`), aligned with the frozen [RTJ v1 file contract](https://github.com/runetree/public-schemas/blob/main/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. Qualification reports apply to their exact archives and environments; contract status alone does not qualify a package or establish publication.
+> This checkout targets `runetree-utils@0.9.7` and core `runetree@0.9.7` (utils versions independently; the core peer range is `^0.9.7`), aligned with the frozen [RTJ v1 file contract](https://github.com/runetree/public-schemas/blob/main/spec/rtj/v1/specification.md) `rtj-v1-2026-12-12`. Qualification reports apply to their exact archives and environments; contract status alone does not qualify a package or establish publication.
+
+The optional [worker adapter](docs/worker.md) runs reads and atomic edits in an application-created browser or Node worker through `runetree-utils/worker`.
 
 ## Install and import
 
 ```sh
-npm install runetree@0.9.6 runetree-utils@0.9.6
+npm install --save-exact runetree@0.9.7 runetree-utils@0.9.7
 ```
 
 
@@ -20,14 +22,14 @@ The library is ESM-only and declares Node.js 22.13 or later. Its entry points ca
 | --- | --- | --- |
 | Declare a RuneSet in code with shorthand types (`defineRuneSet`) | `runetree-utils/builder` | [Builder](docs/builder.md) / [Example](#builder) |
 | Create an empty definition or initial editor data | `runetree-utils/authoring` | [Authoring](docs/authoring.md) / [Example](#authoring) |
-| Generate TypeScript interfaces for stored records | `runetree-utils/codegen` | [Code generation](docs/codegen.md) / [Example](#typescript-interface-generation) |
-| Find node types, fields, or data nodes | `runetree-utils/search` | [Search](docs/search.md) / [Example](#search) |
+| Generate TypeScript interfaces for stored nodes | `runetree-utils/codegen` | [Code generation](docs/codegen.md) / [Example](#typescript-interface-generation) |
+| Find Runes, fields, or nodes | `runetree-utils/search` | [Search](docs/search.md) / [Example](#search) |
 | Convert application values when reading and writing fields | `runetree-utils/filter-facade` | [Field filters](docs/filter-facade.md) / [Example](#field-filters) |
 | Infer a RuneSet from sample JSON | `runetree-utils/conversion/json` | [JSON inference](docs/conversion-json.md) / [Example](#json-inference) |
 | Import the structure of a JSON Schema | `runetree-utils/conversion/json-schema` | [JSON Schema import](docs/conversion-json-schema.md) / [Example](#json-schema-import) |
 | Export a RuneSet as JSON Schema | `runetree-utils/conversion/to-json-schema` | [JSON Schema export](docs/conversion-to-json-schema.md) / [Example](#json-schema-export) |
 | Subscribe to a live tree from React components | `runetree-utils/react` | [React](docs/react.md) / [Example](#react) |
-| Store definitions as records or compare validation rules | `runetree-utils/runesets` | [Definition codecs and digests](docs/runesets.md) / [Example](#definition-codecs-and-digests) |
+| Store definitions as nodes or compare validation rules | `runetree-utils/runesets` | [Definition codecs and digests](docs/runesets.md) / [Example](#definition-codecs-and-digests) |
 | Turn compact core errors into readable messages | `runetree-utils/errors` | [Readable core errors](docs/errors.md) / [Example](#readable-errors) |
 | Check a JSON message against the Rune you expect, branches included | `runetree-utils/boundary` | [Boundary checks](docs/boundary.md) / [Example](#boundary-checks) |
 
@@ -35,7 +37,7 @@ Only the React entry needs React (`^19.0.0`). Only JSON Schema import needs Ajv 
 
 ## Examples
 
-The examples share one document: [`bookCatalog.rtj`](https://github.com/runetree/public-schemas/blob/main/conformance/fixtures/rtj/v1/examples/bookCatalog.rtj) from the RTJ v1 conformance examples. Libraries (`bookCatalog`) hold books (`book`), and each book holds `author` and `location` records. Rune ids in that file: `bookCatalog` = 1, `book` = 2, `author` = 3, `location` = 4.
+The examples share one document: [`bookCatalog.rtj`](https://github.com/runetree/public-schemas/blob/main/conformance/fixtures/rtj/v1/examples/bookCatalog.rtj) from the RTJ v1 conformance examples. Libraries (`bookCatalog`) hold books (`book`), and each book holds `author` and `location` nodes. Rune ids in that file: `bookCatalog` = 1, `book` = 2, `author` = 3, `location` = 4.
 
 ```ts
 import {tryParsePortableRuneTree} from "runetree";
@@ -47,7 +49,7 @@ const catalog = tryParsePortableRuneTree(bookCatalogBytes).unwrap();
 
 ### Builder
 
-Declare a RuneSet in code with short field types and name-based references instead of writing RuneSet JSON. This declares the catalog's runes and fields:
+Declare a RuneSet in code with short field types and name-based references instead of writing RuneSet JSON. This declares the catalog's Runes and fields:
 
 ```ts
 import {RuneTree} from "runetree";
@@ -67,13 +69,13 @@ library.addBranch("/central_library", {rune: "book", stave: "field_guide", isbn:
 library.addBranch("/central_library/field_guide", {rune: "author", stave: "lead_author", name: "Avery Morgan", birthYear: 1970}).unwrap();
 ```
 
-The builder numbers runes in name order and adds default string and list limits, so its ids and constraints differ from the file's. Use the file's RuneSet JSON, or `typedRuneSet`, when ids must match stored data.
+The builder numbers Runes in name order and adds default string and list limits, so its ids and constraints differ from the file's. Use the file's RuneSet JSON, or `typedRuneSet`, when ids must match stored data.
 
 Guide: [Builder](docs/builder.md)
 
 ### Authoring
 
-Create starter records and initial data for an editor, with placeholder values for users to replace. A starter `book` record:
+Create starter nodes and initial data for an editor, with placeholder values for users to replace. A starter `book` node:
 
 ```ts
 import {placeHolderRune} from "runetree-utils/authoring";
@@ -86,7 +88,7 @@ Guide: [Authoring](docs/authoring.md)
 
 ### TypeScript interface generation
 
-Generate TypeScript interfaces for the records a RuneSet stores, for use in application code:
+Generate TypeScript interfaces for the nodes a RuneSet stores, for use in application code:
 
 ```ts
 import {runeSetTypeScript} from "runetree-utils/codegen";
@@ -94,17 +96,20 @@ import {runeSetTypeScript} from "runetree-utils/codegen";
 console.log(runeSetTypeScript(catalog.runeSet));
 ```
 
-It prints one interface per rune (`author`, `location`, `book`, `bookCatalog`). The `book` interface:
+It prints one interface per Rune (`author`, `location`, `book`, `bookCatalog`). The `book` interface (including the generated JSDoc):
 
 ```ts
 export interface book {
-  rune: number; // fixed system value, must match the rune id
-  stave: string; // fixed system value, unique among siblings
+  /** Fixed system value, must match the rune id. */
+  rune: number;
+  /** Named Rune: fixed stave name must be unique among siblings. */
+  stave: string;
   isbn: string;
   title: string;
   genres: string[];
   publicationYear: number;
   available: boolean;
+  /** Named Rune: children have fixed staves that must be unique among siblings. */
   branches?: (author | location)[];
 }
 ```
@@ -113,7 +118,7 @@ Guide: [Code generation](docs/codegen.md)
 
 ### Search
 
-Find definitions in a RuneSet by name, key or type, and data nodes in a tree by rune or field, optionally under one path:
+Find definitions in a RuneSet by name, key or type, and data nodes in a tree by Rune or field, optionally under one path:
 
 ```ts
 import {dataByField, dataByRune, searchFields} from "runetree-utils/search";
@@ -128,7 +133,7 @@ Guide: [Search](docs/search.md)
 
 ### Field filters
 
-Convert field values between their stored form and the form your application uses, in both directions. Here, years are read and written as `Date`:
+Convert field values between their stored form and the form your application uses, in both directions, with synchronous or asynchronous callbacks; field reads and writes are awaited. Here, years are read and written as `Date`:
 
 ```ts
 import {resultOk} from "runetree";
@@ -140,15 +145,15 @@ const yearAsDate = defineFilter({
   output: (year) => resultOk(new Date(Date.UTC(year, 0, 1)))
 });
 const guide = createFilterFacade(catalog, [yearAsDate]).unwrap().getBranch("/central_library/field_guide").unwrap();
-guide.getKey("publicationYear").unwrap();                         // Date 2020-01-01
-guide.setKey("publicationYear", new Date("2022-03-15")).unwrap(); // stored as 2022
+(await guide.getKey("publicationYear")).unwrap();                         // Date 2020-01-01
+(await guide.setKey("publicationYear", new Date("2022-03-15"))).unwrap(); // stored as 2022
 ```
 
 Guide: [Field filters](docs/filter-facade.md)
 
 ### JSON inference
 
-Infer a starting RuneSet from a sample JSON value; properties holding objects or arrays of objects become runes named after their keys:
+Infer a starting RuneSet from a sample JSON value; properties holding objects or arrays of objects become Runes named after their keys:
 
 ```ts
 import {inferRuneSetFromJson} from "runetree-utils/conversion/json";
@@ -240,7 +245,7 @@ Guide: [React](docs/react.md)
 
 ### Definition codecs and digests
 
-Store a RuneSet definition as a record, read it back, and compare definitions by their validation rules rather than their metadata:
+Store a RuneSet definition as a node, read it back, and compare definitions by their validation rules rather than their metadata:
 
 ```ts
 import {decodeRuneSet, encodeRuneSet, rulesDigest} from "runetree-utils/runesets";
@@ -262,13 +267,14 @@ import {formatRuneTreeError} from "runetree-utils/errors";
 const result = catalog.getBranch("/central_library/field_guide").unwrap().setKey("publicationYear", 2020.5);
 if (!result.ok) console.log(formatRuneTreeError(result.error));
 // The value of field 'publicationYear' is not a valid numb. [field.value.invalid at /central_library/field_guide]
+// Here the numb value fails its multipleOf: 1 constraint; the field wrapper reports the declared type.
 ```
 
 Guide: [Readable core errors](docs/errors.md)
 
 ### Boundary checks
 
-Check that a JSON value from outside your application, such as a request or a message, is a valid record of the Rune you expect, every branch below it included, before you add it to a tree. Incoming JSON:
+Check that a JSON value from outside your application, such as a request or a message, is a valid node of the Rune you expect, every branch below it included, before you add it to a tree. Incoming JSON:
 
 ```jsonc
 {
@@ -315,10 +321,12 @@ npm run verify
 npm run test:package
 ```
 
-Use pnpm 12.18.0 with `pnpm install --frozen-lockfile` to install development dependencies. Core is installed from npm at the exact version being released (the same version as `runetree-utils`); no sibling checkout or core build is required.
+Use pnpm 12.18.0 with `pnpm install --frozen-lockfile` to install development dependencies. Core is installed from npm at the exact development dependency pin; no sibling checkout or core build is required.
 
-`verify` runs type checking, lint, tests, a build, and the pack lifecycle checks. `test:package` builds and qualifies a real npm consumer without optional peers, then with React and Ajv, and runs browser checks. See [Publishing readiness](docs/publishing.md) for setup, generated contracts, and release gates.
+`verify` runs type checking, lint, tests, a build, and the pack lifecycle checks. `test:package` builds and qualifies a real npm consumer without optional peers, then with React and Ajv, and runs browser checks. See [Development checks](docs/development.md) for setup, generated contracts, and package checks.
 
 The [editor example](examples/editor.mjs) and [email filter helper](examples/filter-facade-email.mjs) are repository examples, not installed command-line tools.
+
+The supported starting point is `0.9.7` with frozen RTJ v1 `rtj-v1-2026-12-12`; earlier package and contract revisions are unsupported.
 
 Licensed under [Apache-2.0](LICENSE).

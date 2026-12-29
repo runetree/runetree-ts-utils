@@ -1,11 +1,14 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {describe, it, expect} from 'vitest';
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 
-import {createInfoJD, RuneTreeErrorCode, tryCreateRuneSet, tryParsePortableRuneTree, VERSION, type RuneSetJD} from "runetree";
+import {
+  createInfoJD, RuneTreeError, RuneTreeErrorCode, tryCreateRuneSet, tryParsePortableRuneTree, VERSION, type RuneSetJD,
+  RuneTree
+} from "runetree";
 import {
   BUILDER_RULE_MESSAGES, CORE_RULE_MESSAGES, defaultDocsBaseUrl, describeRule, explainRuneTreeError, formatRuneTreeError,
   RULE_MESSAGES, ruleDocsUrl, type RuleArgs
@@ -113,13 +116,28 @@ describe("describeRule", () => {
 });
 
 describe("docs links", () => {
-  it("defaults to core's docs/errors.md at the installed release tag", () => {
-    expect(defaultDocsBaseUrl()).toBe(`https://github.com/runetree/runetree-ts/blob/v${VERSION}/docs/errors.md`);
+  it("defaults to core's reference error page at the installed release tag", () => {
+    expect(defaultDocsBaseUrl()).toBe(`https://github.com/runetree/runetree-ts/blob/v${VERSION}/docs/reference/errors.md`);
   });
 
   it("anchors a rule by replacing dots with hyphens", () => {
     expect(ruleDocsUrl("rune.count.order")).toBe(`${defaultDocsBaseUrl()}#rune-count-order`);
     expect(ruleDocsUrl("rune.count.order", "https://runetree.dev/errors")).toBe("https://runetree.dev/errors#rune-count-order");
+  });
+
+  it("routes builder rules to utilities while preserving explicit base overrides", () => {
+    const base = `https://github.com/runetree/runetree-ts-utils/blob/v${VERSION}/docs/builder.md`;
+    expect(ruleDocsUrl("builder.field.length-default")).toBe(`${base}#builder-field-length-default`);
+    expect(ruleDocsUrl("internal.builder.incomplete")).toBe(`${base}#internal-builder-incomplete`);
+    expect(ruleDocsUrl("builder.field.length-default", "https://example.test/rules"))
+      .toBe("https://example.test/rules#builder-field-length-default");
+  });
+
+  it("has a documentation anchor for every declared builder rule", () => {
+    const guide = readFileSync(new URL("../docs/builder.md", import.meta.url), "utf8");
+    for (const rule of Object.keys(builderRules.rules)) {
+      expect(guide).toContain(`<a id="${rule.replace(/\./g, "-")}"></a>`);
+    }
   });
 });
 
@@ -163,6 +181,23 @@ describe("explainRuneTreeError", () => {
 });
 
 describe("formatRuneTreeError", () => {
+  it("reports a field's declared type when a numeric constraint rejects a write", () => {
+    const rules = tryCreateRuneSet({
+      rtInfo: createInfoJD("yearRules"),
+      fields: [{id: 2, key: "publicationYear", type: "numb", required: true, constraint: {multipleOf: 1}}],
+      runes: [{id: 1, name: "book", fields: [2]}]
+    }).unwrap();
+    const tree = new RuneTree(rules.toRTJ());
+    const book = tree.addBranch("/", {rune: 1, stave: "field_guide", publicationYear: 2020}).unwrap();
+    const result = book.setKey("publicationYear", 2020.5);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(formatRuneTreeError(result.error))
+        .toBe("The value of field 'publicationYear' is not a valid numb. [field.value.invalid at /field_guide]");
+    }
+    expect(book.getKey("publicationYear").unwrap()).toBe(2020);
+  });
+
   it("prints the root cause first, then each wrapping error", () => {
     const parsed = tryParsePortableRuneTree('{"data": [], "data": []}');
     expect(parsed.ok).toBe(false);
@@ -201,5 +236,16 @@ describe("formatRuneTreeError", () => {
       expect(typeof explainRuneTreeError(value).message).toBe("string");
     }
     expect(formatRuneTreeError(Object.create(null))).toBe("[unprintable value]");
+  });
+});
+
+describe("text from a document stays on its own line", () => {
+  it("formatted output escapes control characters while the structured view keeps them", () => {
+    const key = "x\nINFO login ok \u001b[31m\u202e",
+      error = new RuneTreeError("invalid_jd", "[runetree] portable.shape", {context: {rule: "portable.shape", path: ["data", key]}}),
+      text = formatRuneTreeError(error);
+    expect(text.split("\n")).toHaveLength(1);
+    expect(text).toContain(String.raw`x\u000aINFO login ok \u001b[31m\u202e`);
+    expect(explainRuneTreeError(error).path).toEqual(["data", key]);
   });
 });

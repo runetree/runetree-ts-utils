@@ -1,6 +1,6 @@
 # Contributing to `runetree-utils`
 
-Thank you for your interest in contributing to `runetree-utils`.
+Thank you for your interest in contributing to `runetree-utils`. Please read this page before opening an issue or pull request. This is a limited library supporting off-loaded, or secondary functions of that maybe useful to users of RuneTree. New utility ideas may or not be accepted depending on purpose, functionality, and maintenance. Please reach out with information about any suggested addition before working on a new feature that may or not be accepted. Improvements; finding, diagnoses, or corrections of bugs are always welcome.
 
 ## Prerequisites
 
@@ -12,7 +12,9 @@ corepack enable
 pnpm install --frozen-lockfile
 ```
 
-See [docs/publishing.md](docs/publishing.md) for registry core pinning, contract regeneration, and package qualification details.
+See [docs/development.md](docs/development.md) for registry core pinning, contract regeneration, and package qualification details.
+
+Package installation uses the pinned pnpm version. Package scripts shown with `npm run` also run with `pnpm run`.
 
 ## Development workflow
 
@@ -39,7 +41,7 @@ Individual commands:
 - Line endings are **LF** everywhere, UTF-8, 2-space indent, final newline, no trailing whitespace.
 - Every source file must carry the Apache-2.0 SPDX header:
   ```ts
-  // SPDX-FileCopyrightText: 2026 Will Rudolph
+  // SPDX-FileCopyrightText: 2023-2026 Will Rudolph, and Contributors.
   // SPDX-License-Identifier: Apache-2.0
   ```
 - Keep neutral entries free of `react`, `ajv`, and Node-only (`node:*`) imports so they remain browser-bundleable without optional peers.
@@ -48,4 +50,4 @@ Individual commands:
 
 ## License
 
-Contributions are licensed under [Apache-2.0](LICENSE).
+Any Contributions must be licensed under [Apache-2.0](LICENSE), to be considereed for implemenation/pull request approval.

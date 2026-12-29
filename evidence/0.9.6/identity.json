@@ -1,0 +1,8 @@
+{
+  "name": "runetree-utils",
+  "version": "0.9.6",
+  "archive": "package.tgz",
+  "sha256": "c59965053c71f72f0ca8c58711ce9a27f4ce0c12225cecec6d3e96ab94c159af",
+  "integrity": "sha512-bEerijcLCGFyY6xJBE9KYPGDKrRmgxN5gU6+8PGUY0Lx1EKxbPitQUq3rE8cHaBv6r/m7AJdOUwWpNMTkSkZRQ==",
+  "commit": "16ce65b06ad30b15336674202e6c8ff59ebddb03a16b47b2701c9a86c1a2ce67"
+}

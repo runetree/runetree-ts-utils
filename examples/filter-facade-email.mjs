@@ -1,9 +1,10 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 // Example validation-only filter matching any `str` field whose key ends with `_email`.
-// Both `input` and `output` are required by `filter-facade` so the same check validates
-// writes (`setKey`/`updateKeys`), reads (`getKey`), and whole-document scans (`validateAll`).
+// Supplying both `input` and `output` lets the same synchronous check validate writes (`setKey`/`updateKeys`),
+// reads (`getKey`), and whole-document scans (`validateAll`); the facade awaits all three operations.
+// Omitting `input` would make matched fields output-only (writes rejected).
 import {resultError, resultOk} from "runetree";
 import {FilterFacadeError, createFilterFacade, defineFilter} from "../src/filter-facade/index.ts";
 

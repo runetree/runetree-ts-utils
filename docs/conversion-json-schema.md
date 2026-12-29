@@ -1,6 +1,6 @@
 # Import a JSON Schema's structure
 
-Use `runetree-utils/conversion/json-schema` when you have a JSON Schema and want a starting RuneSet for the same domain. It maps supported structures and field constraints and reports losses as warnings. It does not reproduce a general JSON Schema validator or convert data records.
+Use `runetree-utils/conversion/json-schema` when you have a JSON Schema and want a starting RuneSet for the same domain. It maps supported structures and field constraints and reports losses as warnings. It does not reproduce a general JSON Schema validator or convert data nodes.
 
 Install the optional peer for this entry:
 
@@ -40,7 +40,7 @@ Only local JSON Pointer `$ref` references (`#` or `#/…`) are resolved. Remote 
 
 `format: "uuid-v7"` and `format: "uuid"` combined with a pattern are rejected as `UNSUPPORTED`. General string patterns are not preserved. Contradictory field constraints rejected by core cause `INVALID_VALUE`, with the source property identified where available and the core error retained as `cause`.
 
-Names may change, nested structures may become rune links, and original property aliases and object/array cardinality are not preserved. [JSON Schema export](conversion-to-json-schema.md) is a separate one-way conversion; importing an exported schema is not a supported round trip.
+Names may change, nested structures may become Rune links, and original property aliases and object/array cardinality are not preserved. [JSON Schema export](conversion-to-json-schema.md) is a separate one-way conversion; importing an exported schema is not a supported round trip.
 
 ## Errors and browser use
 

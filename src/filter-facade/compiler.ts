@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {
@@ -35,7 +35,7 @@ export interface CompiledFilter {
   readonly type: FilterFieldType;
   readonly pattern: RegExp;
   readonly rune?: number | string | undefined;
-  readonly input: (value: unknown, context: FilterContext) => unknown;
+  readonly input?: ((value: unknown, context: FilterContext) => unknown) | undefined;
   readonly output: (value: unknown, context: FilterContext) => unknown;
 }
 
@@ -58,7 +58,7 @@ export interface CompiledSelectorTable {
   readonly metadata: RuneSetMetadata;
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return false;
   }
@@ -131,15 +131,18 @@ function validateFilterEntry(entry: unknown, seenIds: Set<string>): FacadeResult
   }
   const input = record["input"],
     output = record["output"];
-  if (typeof input !== "function" || typeof output !== "function") {
-    return facadeError("CONFIGURATION", "Filter must define both input and output callbacks.", {filterId: id});
+  if (typeof output !== "function") {
+    return facadeError("CONFIGURATION", "Filter must define an output callback.", {filterId: id});
+  }
+  if (input !== undefined && typeof input !== "function") {
+    return facadeError("CONFIGURATION", "Filter input callback must be a function when provided.", {filterId: id});
   }
   return resultOk({
     id,
     type: <FilterFieldType>type,
     pattern: new RegExp(pattern.source, pattern.flags),
     rune: <number | string | undefined>rune,
-    input: <(value: unknown, context: FilterContext) => unknown>input,
+    ...(input !== undefined ? {input: <(value: unknown, context: FilterContext) => unknown>input} : {}),
     output: <(value: unknown, context: FilterContext) => unknown>output
   });
 }
@@ -215,6 +218,7 @@ function buildRuneSetMetadata(runeSet: IRuneSet, runesById: ReadonlyMap<number, 
       type: filter.type,
       pattern: filter.pattern.source,
       flags: filter.pattern.flags,
+      outputOnly: filter.input === undefined,
       ...(filter.rune !== undefined ? {rune: filter.rune} : {})
     }));
   return Object.freeze({

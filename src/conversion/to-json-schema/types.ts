@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 /** Supported JSON Schema output drafts. */
@@ -31,6 +31,7 @@ export type JsonSchemaLossCode =
   | "DATE_CALENDAR"
   | "WELL_FORMED_UNICODE"
   | "PARSER_LIMITS"
+  | "RECORD_METADATA"
   | "RUNESET_IDENTITY";
 
 /** One rule enforced by core that the emitted JSON Schema cannot express. */

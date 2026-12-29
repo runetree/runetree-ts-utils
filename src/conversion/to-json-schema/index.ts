@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Will Rudolph
+// SPDX-FileCopyrightText: 2026 RuneTree, LLC, Will Rudolph
 // SPDX-License-Identifier: Apache-2.0
 
 import {
@@ -280,14 +280,20 @@ function buildRuneDef(context: BuildContext, rune: IRune): Record<string, unknow
   const defPointer = `${context.defsPointer}/${escapePointer(runeDefName(rune))}`,
     properties: Record<string, unknown> = {
       rune: {const: rune.id},
-      stave: {$ref: `${context.defsRef}/stave`}
+      stave: {$ref: `${context.defsRef}/stave`},
+      rtInfo: {$ref: `${context.defsRef}/info`}
     },
     required: string[] = ["rune", "stave"];
   if (rune.dataInfo === true) {
     // RTJ v1: stored records of a dataInfo rune must carry their own metadata.
-    properties["rtInfo"] = {$ref: `${context.defsRef}/info`};
     required.push("rtInfo");
   }
+  context.lossy.push({
+    code: "RECORD_METADATA",
+    path: `${defPointer}/properties/rtInfo`,
+    message: "Core validates compact metadata identities, timestamp bounds, and equality of metadata name to stave; " +
+      "untracked metadata is discarded on export."
+  });
   const fields = context.runeSet.getFieldsByRune(rune.id)
     .filter((field) => field.id >= 2)
     .sort((left, right) => left.id - right.id);
@@ -319,7 +325,7 @@ function buildRuneDef(context: BuildContext, rune: IRune): Record<string, unknow
 
 function buildSharedDefs(context: BuildContext, userRunes: readonly IRune[]): Record<string, unknown> {
   const defs: Record<string, unknown> = {};
-  if (context.options.target === "document" || userRunes.some((rune) => rune.dataInfo === true)) {
+  if (context.options.target === "document" || userRunes.length > 0) {
     defs["info"] = {
       type: "object",
       properties: {

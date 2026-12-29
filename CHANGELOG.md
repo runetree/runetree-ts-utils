@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-29
+
+- Added `runetree-utils/worker`: application-owned browser and Node worker transports, portable loading, detached reads and snapshots, revision-checked atomic edits, invalidations, bounded requests, and explicit uncertain outcomes after interrupted dispatched edits. Includes Node and browser examples and a Tier 2/Tier 3 workload benchmark.
+
+- **Changed:** adopted published `runetree@0.9.7` as the exact development pin, and raised the peer range to `^0.9.7`. Core `0.9.6` no longer satisfies it; upgrade both packages together.
+- Utils now versions independently of core; version tooling preserves core compatibility unless `--core-version` is supplied.
+
+- **Security:** `formatRuneTreeError` escapes control, line-separator and text-direction characters in the line it prints for each RuneTree error, so text from a document cannot add lines or terminal codes to a log. `explainRuneTreeError` still returns the original values.
+- **Security:** builder error messages quote and escape path segments and arguments the way `runetree@0.9.7` does. Messages containing only plain identifiers are unchanged.
+- **Breaking:** `runetree-utils/filter-facade` accepts synchronous and asynchronous filter callbacks through one contract (`Awaitable<FacadeResult<...>>`). `getKey`, `setKey`, `updateKeys` and `validateAll` now always return a Promise of a `FacadeResult` (never rejecting), even for synchronous filters; await them. `updateKeys(patch, overwrite)` becomes `updateKeys(patch, {overwrite})`, and passing a boolean fails with a migration hint. Creation, navigation, metadata, `deleteKey` and `toRTJ` stay synchronous and never run callbacks.
+- **Changed:** callback failures no longer keep the original error or exception as `cause`, and callback messages are not copied into facade errors; pass `createFilterFacade(tree, filters, {retainCauses: true})` while debugging. `filterRejection(reason, message?)` returns a failure whose well-known (`keyUnavailable`, `leaseExpired`, `unsupportedEnvelope`, `schemaMismatch`, `authenticationFailed`, `invalidValue`) or `app.*` reason and bounded message survive on `FilterFacadeError.reason` and `FilterDiagnostic.reason`.
+- Added synchronous field operations for synchronous filters: `FilteredNode.getKeySync`, `setKeySync`, `updateKeysSync` and `FilterFacade.validateAllSync` return a `FacadeResult` directly, with the same checks as the awaited methods. A callback that returns a Promise fails the operation with `UNSUPPORTED` and the new facade reason `asyncCallback`, and nothing is written.
+- Added output-only filters (omit `input`; writes, deletes, patches and overwrites that would remove the field fail with `UNSUPPORTED`/`outputOnly` before any callback) and `readOnly` facades (all field mutations fail with `UNSUPPORTED`/`readOnly`). `FilterSummary.outputOnly` reports which filters are output-only.
+- Added per-operation `signal` options and facade lifecycle: `invalidate()` advances `generation` so in-flight operations fail with `INVALIDATED`; `dispose()` is terminal and idempotent (`DISPOSED`). Callbacks receive the effective `context.signal`. Late callback completions are discarded, and writes commit nothing unless the generation, signal and node identity are unchanged at commit (`INVALIDATED`/`identityChanged` when the node moved). `validateAll` returns a failed Result rather than a partial report when interrupted.
+
 ## [0.9.6] - 2026-12-13
 
 - **Changed:** runetree-utils now releases in lockstep with `runetree` (one version for both), and `peerDependencies.runetree` is a range, `^<version>`, instead of an exact pin. The exact core version stays in `devDependencies`. `npm run version:set -- <version> [--changelog [date]]` (new `scripts/set-version.mjs`) moves the version, both pins, `coreLimits.version`, the published core integrity, the release workflow default and the pnpm release-age exclusion together; run it after that `runetree` version is published.
